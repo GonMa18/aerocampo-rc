@@ -310,23 +310,14 @@ input.top-vol[type="range"].muted { filter: grayscale(1); opacity: 0.55; }
 }
 .splash-inner { max-width: 760px; }
 .splash-eyebrow {
-  display: inline-flex; align-items: center; gap: 14px;
-  font-size: 11px; font-weight: 700; letter-spacing: 0.32em; text-transform: uppercase;
-  color: rgba(159, 232, 250, 0.78);
-  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
+  display: inline-flex; align-items: center; gap: 12px;
+  font-size: 12px; font-weight: 800; letter-spacing: 0.22em; text-transform: uppercase;
+  color: #9fe8fa; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
   animation: rise 0.6s 0.05s ease both;
 }
-/* Letra hueca: distinto del titular sólido y del menú en naranja. */
-@supports (-webkit-text-stroke: 1px white) {
-  .splash-eyebrow { color: transparent; -webkit-text-stroke: 1px rgba(159, 232, 250, 0.85); }
-}
 .splash-eyebrow::before {
-  content: ""; width: 8px; height: 8px; flex: none;
-  background: var(--orange); transform: skewX(-24deg);
-}
-.splash-eyebrow::after {
-  content: ""; width: clamp(40px, 8vw, 90px); height: 1px;
-  background: linear-gradient(90deg, rgba(159, 232, 250, 0.55), transparent);
+  content: ""; width: 34px; height: 4px; flex: none;
+  background: var(--orange); transform: skewX(-30deg);
 }
 #splash h1 {
   margin: 18px 0 12px;
