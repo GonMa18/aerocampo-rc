@@ -910,24 +910,45 @@ input.settings-range[type="range"]:focus-visible { outline: 2px solid rgba(34, 2
   border-color: rgba(210, 235, 252, 0.55);
   transform: skewX(-18deg) translateX(2px);
 }
+/* Aplicar con el estilo de la cruz de cerrar: caja oscura, texto claro y L naranja
+   abajo a la izquierda que se revela al pasar el ratón; al pulsar se hunde y la esconde. */
 .settings-btn.primary {
-  color: #221304;
-  background: #f98200;
-  /* Borde algo más claro y esquinas redondeadas muy sutiles. */
-  border: 1.5px solid #ffc46b;
-  border-radius: 5px;
+  color: #eaf4ff;
+  background: transparent;
+  border: 0;
+  border-radius: 2px;
   clip-path: none;
-  transform: skewX(-18deg);
+  transform: skewX(-8deg);
+  transition: transform 0.15s ease;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
 }
-.settings-btn.primary .btn-label { display: inline-block; transform: skewX(18deg); }
-.settings-btn.primary:hover { background: #ffa333; border-color: #ffd9a0; transform: skewX(-18deg) translateX(2px); }
-.settings-btn.primary:active { transform: skewX(-18deg) translateX(2px) scale(0.96); }
-.settings-btn.primary.applied { animation: apply-flash 0.22s ease; }
-@keyframes apply-flash {
-  0% { transform: skewX(-18deg) scale(1); }
-  40% { transform: skewX(-18deg) scale(0.93); }
-  100% { transform: skewX(-18deg) scale(1); }
+.settings-btn.primary::after {
+  content: ""; position: absolute; inset: 0; z-index: -2; pointer-events: none;
+  background:
+    linear-gradient(#f98200, #f98200) left bottom / 5px 100% no-repeat,
+    linear-gradient(#f98200, #f98200) left bottom / 100% 5px no-repeat;
+  border-radius: 2px;
+  opacity: 0; transition: opacity 0.15s ease;
 }
+.settings-btn.primary::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: #16293d;
+  border-radius: 2px;
+  transition: transform 0.15s ease;
+}
+.settings-btn.primary .btn-label { display: inline-block; transform: skewX(8deg); transition: transform 0.15s ease; }
+.settings-btn.primary:hover { color: #fff; transform: skewX(-8deg); }
+.settings-btn.primary:hover::after { opacity: 1; }
+.settings-btn.primary:hover::before { transform: translate(4px, -4px); }
+.settings-btn.primary:hover .btn-label { transform: skewX(8deg) translate(4px, -4px); }
+.settings-btn.primary:active,
+.settings-btn.primary.applied { transform: skewX(-8deg) scale(0.94); }
+.settings-btn.primary:active::after,
+.settings-btn.primary.applied::after { opacity: 0; }
+.settings-btn.primary:active::before,
+.settings-btn.primary.applied::before { transform: none; }
+.settings-btn.primary:active .btn-label,
+.settings-btn.primary.applied .btn-label { transform: skewX(8deg); }
 .settings-btn:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
 
 /* Scrollbars */
