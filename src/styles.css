@@ -739,8 +739,8 @@ input[type="range"]::-moz-range-thumb {
   transition: transform 0.15s ease;
 }
 .modal-settings .modal-close:hover::after { opacity: 1; }
-.modal-settings .modal-close:hover::before { transform: translate(5px, -5px); }
-.modal-settings .modal-close:hover .modal-close-x { transform: skewX(8deg) translate(5px, -5px); }
+.modal-settings .modal-close:hover::before { transform: translate(4px, -4px); }
+.modal-settings .modal-close:hover .modal-close-x { transform: skewX(8deg) translate(4px, -4px); }
 .settings-tabs { display: flex; gap: 4px; padding: 14px 20px 0; }
 .settings-tab {
   padding: 7px 18px; border: 1px solid rgba(34, 211, 238, 0.35);
