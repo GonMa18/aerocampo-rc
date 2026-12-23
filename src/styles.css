@@ -870,31 +870,52 @@ input.settings-range[type="range"]:focus-visible { outline: 2px solid rgba(34, 2
 .settings-select:hover { border-color: rgba(34, 211, 238, 0.75); background-color: rgba(6, 20, 34, 0.85); }
 .settings-select option { background: #081626; color: #eaf4ff; font-weight: 700; }
 .settings-select:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
-/* Secciones de Controles: sin caja ni fondo, con una barra de color solo a la izquierda. */
+/* Secciones de Controles: botones grandes en diagonal con fondo sólido y barra cian a la izquierda;
+   al pasar el ratón la caja se desliza solo a la derecha y descubre la barra. */
 .settings-item {
+  position: relative; z-index: 0;
   display: flex; align-items: center; gap: 12px;
-  padding: 12px 10px 12px 14px;
-  border: 0; border-left: 3px solid var(--cyan);
-  background: none;
+  padding: 13px 18px;
+  border: 0; border-radius: 2px;
+  background: transparent;
   color: #eaf4ff; cursor: pointer; text-align: left; font: inherit;
-  transition: background 0.15s, padding-left 0.15s, color 0.15s;
+  transform: skewX(-8deg);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
 }
-.settings-item + .settings-item { margin-top: 4px; }
-.settings-item:hover {
-  color: #fff;
-  background: rgba(34, 211, 238, 0.1);
-  padding-left: 20px;
+.settings-item + .settings-item { margin-top: 6px; }
+.settings-item::after {
+  content: ""; position: absolute; inset: 0; z-index: -2; pointer-events: none;
+  background: linear-gradient(#22d3ee, #22d3ee) left bottom / 5px 100% no-repeat;
+  border-radius: 2px 0 0 2px;
+  opacity: 0; transition: opacity 0.1s ease;
 }
+.settings-item::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: #16293d;
+  border-radius: 2px;
+  transition: transform 0.1s ease;
+}
+.settings-item > .settings-num, .settings-item > .settings-name, .settings-item > .settings-sub {
+  transition: transform 0.1s ease;
+}
+.settings-item:hover { color: #fff; }
+.settings-item:hover::after { opacity: 1; }
+.settings-item:hover::before { transform: translateX(6px); }
+.settings-item:hover > .settings-num, .settings-item:hover > .settings-name, .settings-item:hover > .settings-sub { transform: skewX(8deg) translateX(6px); }
+.settings-item:active::after { opacity: 0; }
+.settings-item:active::before { transform: none; }
+.settings-item:active > .settings-num, .settings-item:active > .settings-name, .settings-item:active > .settings-sub { transform: skewX(8deg); }
 .settings-item:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
 .settings-num {
   flex: none; display: grid; place-items: center; width: 36px; height: 24px;
   border: 1px solid rgba(34, 211, 238, 0.5); background: rgba(34, 211, 238, 0.12);
   color: var(--cyan); font-size: 12px; font-weight: 900; font-style: italic;
-  transition: color 0.15s, background 0.15s, border-color 0.15s;
+  transform: skewX(8deg);
+  transition: color 0.15s, background 0.15s, border-color 0.15s, transform 0.1s ease;
 }
 .settings-item:hover .settings-num { color: #04131c; background: var(--cyan); border-color: var(--cyan); }
-.settings-name { font-size: 15px; font-weight: 900; font-style: italic; text-transform: uppercase; letter-spacing: 0.06em; }
-.settings-sub { margin-left: auto; font-size: 11.5px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.settings-name { font-size: 15px; font-weight: 900; font-style: italic; text-transform: uppercase; letter-spacing: 0.06em; transform: skewX(8deg); }
+.settings-sub { margin-left: auto; font-size: 11.5px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); transform: skewX(8deg); }
 .settings-item:hover .settings-sub { color: #bfe9ff; }
 .settings-foot { display: flex; justify-content: flex-end; gap: 10px; padding: 14px 20px 18px; }
 /* Botones tipo referencia: paralelogramos, ACEPTAR naranja y CANCELAR oscuro con borde claro. */
