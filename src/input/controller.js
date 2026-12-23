@@ -1,0 +1,189 @@
+/**
+ * Gamepad / RC transmitter mapping.
+ * Pure functions, no DOM dependencies (tested with node --test).
+ *
+ * Axis conventions:
+ *  - Xbox / PlayStation "standard" gamepad mapping (Gamepad API):
+ *      axis 0 = left stick X, axis 1 = left stick Y (up = -1),
+ *      axis 2 = right stick X, axis 3 = right stick Y (up = -1)
+ *  - RC transmitters in AETR: axis 0 = roll, 1 = pitch, 2 = throttle, 3 = yaw
+ *
+ * Output controls (fed to FlightModel):
+ *   throttle 0..1, roll -1..1 (right +), pitch -1..1 (nose up +), yaw -1..1 (right +)
+ */
+
+export const DEADZONE = 0.07;
+export const EXPO = 0.25;
+
+export const PRESET_DEFS = {
+  standard: {
+    id: 'standard',
+    label: 'Mando estándar (Xbox / PlayStation)',
+    hint: 'Stick izquierdo: gas (arriba) y giro; stick derecho: alabeo y cabeceo.',
+    throttle: { axis: 1, lowRaw: 1, highRaw: -1 },
+    yaw: { axis: 0, center: 0, sign: 1 },
+    roll: { axis: 2, center: 0, sign: 1 },
+    pitch: { axis: 3, center: 0, sign: 1 },
+  },
+  rc: {
+    id: 'rc',
+    label: 'Emisora RC (AETR)',
+    hint: 'Canales AETR: alabeo, cabeceo, gas y guiñada.',
+    throttle: { axis: 2, lowRaw: -1, highRaw: 1 },
+    yaw: { axis: 3, center: 0, sign: 1 },
+    roll: { axis: 0, center: 0, sign: 1 },
+    pitch: { axis: 1, center: 0, sign: 1 },
+  },
+};
+
+export const DEFAULT_CONTROLLER_SETTINGS = {
+  mode: 'auto', // auto | standard | rc | custom
+  custom: null,
+  invert: { roll: false, pitch: false, yaw: false },
+  deadzone: DEADZONE,
+  expo: EXPO,
+  // Camera adjustment axes (centered at 0, moving up/down adjusts FOV/angle)
+  cameraAxis: 4, // axis for camera FOV adjustment (down/up)
+  cameraAxis2: 5, // axis for camera angle adjustment (down/up)
+  flightModeAxis: 6, // axis for toggling stabilized <-> acro mode
+};
+
+function clonePreset(p) {
+  return {
+    id: p.id,
+    throttle: { ...p.throttle },
+    yaw: { ...p.yaw },
+    roll: { ...p.roll },
+    pitch: { ...p.pitch },
+  };
+}
+
+/** Pick preset according to user mode and whether the pad reports standard mapping. */
+export function buildMapping(settings = {}, gp = null) {
+  const s = { ...DEFAULT_CONTROLLER_SETTINGS, ...settings };
+  let base;
+  if (s.mode === 'custom' && s.custom && s.custom.throttle && s.custom.roll) {
+    base = {
+      id: 'custom',
+      throttle: { ...s.custom.throttle },
+      roll: { ...s.custom.roll },
+      pitch: { ...s.custom.pitch },
+      yaw: { ...s.custom.yaw },
+    };
+  } else if (s.mode === 'standard' || s.mode === 'rc') {
+    base = clonePreset(PRESET_DEFS[s.mode]);
+  } else if (gp && gp.mapping === 'standard') {
+    base = clonePreset(PRESET_DEFS.standard);
+  } else {
+    base = clonePreset(PRESET_DEFS.rc);
+  }
+  const inv = s.invert || {};
+  base.roll.sign *= inv.roll ? -1 : 1;
+  base.pitch.sign *= inv.pitch ? -1 : 1;
+  base.yaw.sign *= inv.yaw ? -1 : 1;
+  base.deadzone = s.deadzone ?? DEADZONE;
+  base.expo = s.expo ?? EXPO;
+  base.mode = s.mode;
+  base.cameraAxis = s.cameraAxis;
+  base.cameraAxis2 = s.cameraAxis2;
+  base.flightModeAxis = s.flightModeAxis;
+  return base;
+}
+
+export function normalizeThrottle(raw, throttle) {
+  const span = throttle.highRaw - throttle.lowRaw;
+  if (Math.abs(span) < 1e-4) return 0;
+  const v = (raw - throttle.lowRaw) / span;
+  return Math.max(0, Math.min(1, v));
+}
+
+export function shapeStick(raw, stick, deadzone = DEADZONE, expo = EXPO) {
+  const center = stick.center ?? 0;
+  const sign = stick.sign ?? 1;
+  let v = (raw - center) * sign;
+  const dz = Math.max(0, deadzone);
+  if (Math.abs(v) <= dz) return 0;
+  v = Math.max(-1, Math.min(1, v));
+  const scaled = (Math.abs(v) - dz) / (1 - dz) * Math.sign(v);
+  return Math.sign(scaled) * (Math.abs(scaled) * (1 - expo) + Math.pow(Math.abs(scaled), 3) * expo);
+}
+
+/** Compute flight controls from a Gamepad (or a mock with an `axes` array). */
+export function computeControls(mapping, gp) {
+  const axes = (gp && gp.axes) || [];
+  const at = (i) => (typeof axes[i] === 'number' && Number.isFinite(axes[i]) ? axes[i] : 0);
+  return {
+    throttle: normalizeThrottle(at(mapping.throttle.axis), mapping.throttle),
+    roll: shapeStick(at(mapping.roll.axis), mapping.roll, mapping.deadzone, mapping.expo),
+    pitch: shapeStick(at(mapping.pitch.axis), mapping.pitch, mapping.deadzone, mapping.expo),
+    yaw: shapeStick(at(mapping.yaw.axis), mapping.yaw, mapping.deadzone, mapping.expo),
+  };
+}
+
+/**
+ * Build a custom mapping from captured raw axis values.
+ * baseline: raw axis values at rest.
+ * gasLow / gasHigh: raw vectors captured at throttle min / max.
+ * rollDelta etc: { axis, delta } captured by pushing the named control.
+ */
+export function makeCustomMapping({ baseline, gasLow, gasHigh, rollAxis, rollSign, pitchAxis, pitchSign, yawAxis, yawSign }) {
+  const baselineArr = Array.from(baseline || []);
+  const lowArr = Array.from(gasLow || []);
+  const highArr = Array.from(gasHigh || []);
+  const n = Math.max(baselineArr.length, lowArr.length, highArr.length);
+  let tAxis = 0;
+  let best = -1;
+  for (let i = 0; i < n; i++) {
+    const d = Math.abs((highArr[i] ?? 0) - (lowArr[i] ?? 0));
+    if (d > best) { best = d; tAxis = i; }
+  }
+  const centerOf = (i) => baselineArr[i] ?? 0;
+  return {
+    id: 'custom',
+    throttle: {
+      axis: tAxis,
+      lowRaw: lowArr[tAxis] ?? -1,
+      highRaw: highArr[tAxis] ?? 1,
+    },
+    roll: { axis: rollAxis, center: centerOf(rollAxis), sign: rollSign >= 0 ? 1 : -1 },
+    pitch: { axis: pitchAxis, center: centerOf(pitchAxis), sign: pitchSign >= 0 ? 1 : -1 },
+    yaw: { axis: yawAxis, center: centerOf(yawAxis), sign: yawSign >= 0 ? 1 : -1 },
+  };
+}
+
+/** Find axis with the biggest change between two raw snapshots. Returns {axis, delta} or null. */
+export function detectAxisMove(before, after, ignoreAxes = []) {
+  const n = Math.max(before?.length || 0, after?.length || 0);
+  let bestAxis = -1;
+  let bestDelta = 0;
+  for (let i = 0; i < n; i++) {
+    if (ignoreAxes.includes(i)) continue;
+    const d = (after?.[i] ?? 0) - (before?.[i] ?? 0);
+    if (Math.abs(d) > Math.abs(bestDelta)) { bestDelta = d; bestAxis = i; }
+  }
+  if (bestAxis < 0 || Math.abs(bestDelta) < 0.25) return null;
+  return { axis: bestAxis, delta: bestDelta };
+}
+
+export function loadControllerSettings(storage) {
+  try {
+    const raw = storage?.getItem('aerocampo.controller');
+    if (!raw) return { ...DEFAULT_CONTROLLER_SETTINGS, invert: { ...DEFAULT_CONTROLLER_SETTINGS.invert } };
+    const parsed = JSON.parse(raw);
+    return {
+      ...DEFAULT_CONTROLLER_SETTINGS,
+      ...parsed,
+      invert: { ...DEFAULT_CONTROLLER_SETTINGS.invert, ...(parsed.invert || {}) },
+    };
+  } catch {
+    return { ...DEFAULT_CONTROLLER_SETTINGS, invert: { ...DEFAULT_CONTROLLER_SETTINGS.invert } };
+  }
+}
+
+export function saveControllerSettings(storage, settings) {
+  try {
+    storage?.setItem('aerocampo.controller', JSON.stringify(settings));
+  } catch {
+    /* ignore quota / privacy mode */
+  }
+}

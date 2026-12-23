@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Aerocampo RC: simulador de vuelo de aeromodelismo y drones en un gran campo abierto. Camina por el aeródromo, elige tu aeronave y vuela con mando o emisora RC." />
+    <title>Aerocampo RC · Simulador de vuelo RC</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%2322d3ee'/%3E%3Cpath d='M27 5 6 14l9 3 3 9L27 5Z' fill='%2304131c'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body data-mode="intro">
+    <div id="app">
+      <canvas id="scene" aria-label="Escena 3D del aeródromo"></canvas>
+
+      <!-- ============================ TOP BAR ============================ -->
+      <header id="topbar" class="hidden">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7Z"/></svg>
+          </span>
+          <span class="brand-name">AEROCAMPO <em>RC</em></span>
+        </div>
+
+        <div id="state-pill" class="pill state-pill walk" title="Estado de la partida">
+          <i></i><span id="state-text">A PIE</span>
+        </div>
+
+        <div class="topbar-spacer"></div>
+
+        <button id="pad-pill" class="pill pad-pill bad" title="Estado del mando o emisora">
+          <i></i><span id="pad-pill-text">Sin mando</span>
+        </button>
+
+        <nav class="top-actions" aria-label="Menú del juego">
+          <button id="btn-hangar" class="top-btn" title="Hangar: elige tu aeronave">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/><path d="M10 20v-6h4v6"/></svg>
+            <span>Hangar</span>
+          </button>
+          <button id="btn-camera" class="top-btn" title="Mostrar u ocultar el panel de cámara">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.4"/></svg>
+            <span>Cámara</span>
+          </button>
+          <button id="btn-controller" class="top-btn accent" title="Configurar mando o emisora RC">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.8 8h10.4a4.4 4.4 0 0 1 4.3 5.4l-.6 2.9a2.3 2.3 0 0 1-4 1.05L15.4 16H8.6l-1.5 1.35a2.3 2.3 0 0 1-4-1.05l-.6-2.9A4.4 4.4 0 0 1 6.8 8Z"/><path d="M8 11v3.2M6.4 12.6h3.2"/><circle cx="15.4" cy="11.6" r=".9" fill="currentColor" stroke="none"/><circle cx="17.4" cy="13.4" r=".9" fill="currentColor" stroke="none"/></svg>
+            <span>Mando</span>
+          </button>
+          <button id="btn-help" class="top-btn" title="Ayuda y controles">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.2 9.2a2.9 2.9 0 0 1 5.6 1.1c0 1.9-2.8 2.2-2.8 3.9"/><circle cx="12" cy="17.3" r=".7" fill="currentColor" stroke="none"/></svg>
+            <span>Ayuda</span>
+          </button>
+        </nav>
+
+        <div class="vol-pill" aria-label="Control de volumen">
+          <button id="btn-sound" class="vol-btn" title="Activar o silenciar el sonido" aria-label="Sonido">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.6a7.6 7.6 0 0 1 0 10.8"/></svg>
+          </button>
+          <input type="range" id="ctl-volume" class="top-vol" min="0" max="1" step="0.01" value="1" aria-label="Volumen">
+        </div>
+      </header>
+
+      <!-- ============================ SPLASH ============================ -->
+      <section id="splash">
+        <div class="splash-inner">
+          <div class="splash-eyebrow"><span></span> Simulador de vuelo RC · Aeródromo abierto</div>
+          <h1>AEROCAMPO <em>RC</em></h1>
+          <p class="splash-lead">
+            Pista de 540 m, campos abiertos, circuito FPV y <b>16 aeronaves</b> listas para volar.<br />
+            Camina por el campo, elige tu máquina y despega.
+          </p>
+          <div class="splash-feats">
+            <span class="feat"><i>◉</i> 3.ª persona · FPV · Desde el suelo</span>
+            <span class="feat"><i>◉</i> FOV e inclinación de la cámara FPV</span>
+            <span class="feat"><i>◉</i> Vuela con mando o emisora RC</span>
+          </div>
+          <div class="splash-cta">
+            <button id="btn-enter" class="btn primary cta">Entrar al campo <span class="cta-arrow">→</span></button>
+            <span class="splash-note">El avión se pilota <b>solo con mando o emisora RC</b>.<br />El teclado es para caminar y manejar las cámaras.</span>
+          </div>
+        </div>
+        <div class="splash-foot">
+          <span>AEROCAMPO RC · Simulador de aeromodelismo</span>
+          <span>8 aviones · 8 drones · 1 campo enorme</span>
+        </div>
+      </section>
+
+      <!-- ============================ WALK: AIRCRAFT CARD ============================ -->
+      <aside id="aircraft-card" class="glass panel hidden" aria-label="Aeronave seleccionada">
+        <div class="ac-top">
+          <span id="ac-cat" class="chip">Avión</span>
+          <span id="ac-level" class="chip subtle">Intermedio</span>
+        </div>
+        <h2 id="ac-name">Vulture</h2>
+        <p id="ac-class" class="ac-class">Ala volante de reconocimiento</p>
+        <p id="ac-tagline" class="ac-tagline">El cazador silencioso del valle</p>
+        <p id="ac-desc" class="ac-desc"></p>
+        <div id="ac-highlights" class="chips"></div>
+        <div id="ac-specs" class="specs"></div>
+        <div class="ac-actions">
+          <button id="btn-fly" class="btn primary big"><span class="play-ico">▶</span> Volar <kbd>E</kbd></button>
+          <button id="btn-change" class="btn big">Cambiar</button>
+        </div>
+      </aside>
+
+      <div id="walk-hint" class="walk-hint hidden">
+        <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> moverse</span>
+        <span><kbd>Shift</kbd> correr</span>
+        <span><kbd>Espacio</kbd> saltar</span>
+        <span><kbd>Arrastrar ratón</kbd> mirar</span>
+        <span><kbd>C</kbd> cámara</span>
+        <span><kbd>E</kbd> volar</span>
+      </div>
+
+      <!-- ============================ CAMERA PANEL ============================ -->
+      <aside id="camera-panel" class="glass panel hidden" aria-label="Ajustes de cámara">
+        <div class="panel-head">
+          <h3>Cámara</h3>
+          <button id="cam-collapse" class="icon-btn" title="Contraer o desplegar" aria-label="Contraer panel de cámara">–</button>
+        </div>
+        <div id="cam-body">
+          <p id="cam-hint" class="cam-hint"></p>
+          <div class="cam-tabs" id="cam-tabs" role="group" aria-label="Modo de cámara"></div>
+          <div class="slider-row">
+            <label for="cam-fov"><span id="cam-fov-label">Campo visual (FOV)</span> <output id="cam-fov-val">62°</output></label>
+            <input type="range" id="cam-fov" min="35" max="110" step="1" value="62" />
+          </div>
+          <div class="slider-row">
+            <label for="cam-angle"><span id="cam-angle-label">Elevación</span> <output id="cam-angle-val">16°</output></label>
+            <input type="range" id="cam-angle" min="-10" max="70" step="1" value="16" />
+          </div>
+          <div class="cam-foot">
+            <span id="cam-keys" class="cam-keys"></span>
+            <button id="cam-reset" class="btn tiny">Restablecer</button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- ============================ FLIGHT HUD ============================ -->
+      <div id="hud" class="hidden" aria-hidden="true">
+        <div class="hud-compass glass"><canvas id="compass" width="420" height="44"></canvas></div>
+
+        <div class="hud-status">
+          <span id="hud-name" class="hud-name">Vulture</span>
+          <span id="hud-mode" class="mode-chip">ESTABILIZADO</span>
+        </div>
+
+        <div class="hud-ground glass" id="ground-pill">📹 Cámara fija: <b id="ground-station">Puesto de pilotos</b> <kbd>G</kbd></div>
+        <div id="stall-warning" class="stall-warning hidden">⚠ ENTRADA EN PÉRDIDA</div>
+
+        <!-- FPV overlay -->
+        <div class="hud-fpv" id="fpv-overlay">
+          <div class="fpv-vignette"></div>
+          <div class="fpv-scan"></div>
+          <div class="osd-tl">
+            <div class="osd-rec"><i></i> REC</div>
+            <div class="osd-ch">AEROCAMPO FPV · CH 01</div>
+          </div>
+          <svg class="osd-cross" viewBox="-32 -32 64 64" aria-hidden="true">
+            <g fill="none" stroke="#f8fafc" stroke-width="2.2" stroke-linecap="round">
+              <path d="M-27 0h-9M27 0h9M0-27v-9M0 27v9"/>
+              <circle r="13" stroke-width="1.2" opacity=".5"/>
+            </g>
+            <circle r="2.3" fill="#f8fafc"/>
+          </svg>
+          <div class="osd-bottom">
+            <div class="osd-block">
+              <span class="osd-lab">VEL</span>
+              <span class="osd-val"><b id="osd-speed">0</b><em>km/h</em></span>
+            </div>
+            <div class="osd-block">
+              <span class="osd-lab">ALT</span>
+              <span class="osd-val"><b id="osd-alt">0</b><em>m</em></span>
+            </div>
+            <div class="osd-block osd-right">
+              <span class="osd-lab">GAS <b id="osd-thr">0%</b> · TIEMPO <b id="osd-time">00:00</b></span>
+              <span class="osd-bar"><i id="osd-thr-bar"></i></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Telemetry -->
+        <div class="hud-panel telemetry glass">
+          <canvas id="attitude" width="126" height="126"></canvas>
+          <div class="tele-grid">
+            <div class="tele-big">
+              <span class="tele-label">Velocidad</span>
+              <span class="tele-value"><b id="tele-speed">0</b><small>km/h</small></span>
+              <span class="tele-sub" id="tele-ms">0,0 m/s</span>
+            </div>
+            <div class="tele-big">
+              <span class="tele-label">Altitud</span>
+              <span class="tele-value"><b id="tele-alt">0</b><small>m</small></span>
+              <span class="tele-sub" id="tele-vario">→ 0,0 m/s</span>
+            </div>
+            <div class="tele-row">
+              <div class="tele-bar">
+                <div class="tele-bar-head"><span class="tele-label">Gas</span><b id="tele-thr-val">0%</b></div>
+                <div class="bar"><i id="tele-thr-bar"></i></div>
+              </div>
+              <div class="tele-bar">
+                <div class="tele-bar-head"><span class="tele-label">Batería</span><b id="tele-bat-val">100%</b></div>
+                <div class="bar"><i id="tele-bat-bar" class="ok"></i></div>
+              </div>
+            </div>
+            <div class="tele-foot">
+              <span class="tele-time-ico">⏱</span><span id="tele-time">00:00</span>
+              <span class="tele-dot">·</span><span id="tele-mode-mini">Estabilizado</span>
+              <span class="tele-dot">·</span><span id="tele-wind">Viento suave</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Minimap -->
+        <div class="minimap">
+          <div class="minimap-head"><span>Aerocampo</span><span id="mini-pos">—</span></div>
+          <canvas id="minimap" width="204" height="204"></canvas>
+        </div>
+      </div>
+
+      <!-- ============================ CRASH OVERLAY ============================ -->
+      <div id="crash-overlay" class="hidden">
+        <div class="crash-card">
+          <div class="crash-icon">💥</div>
+          <h2>¡Aeronave siniestrada!</h2>
+          <p id="crash-reason" class="crash-reason">Impacto contra el terreno</p>
+          <p id="crash-text" class="crash-text"></p>
+          <div class="crash-stats">
+            <div class="crash-stat"><span>Tiempo de vuelo</span><b id="crash-time">00:00</b></div>
+            <div class="crash-stat"><span>Vel. máxima</span><b id="crash-maxspeed">0 km/h</b></div>
+            <div class="crash-stat"><span>Aeronave</span><b id="crash-plane">—</b></div>
+          </div>
+          <div class="crash-actions">
+            <button id="btn-crash-retry" class="btn primary big">↺ Reintentar <kbd>R</kbd></button>
+            <button id="btn-crash-walk" class="btn big">Volver a pie <kbd>Esc</kbd></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============================ MODALS ============================ -->
+      <div id="modal-layer" class="hidden">
+        <!-- HANGAR -->
+        <section class="modal modal-hangar hidden" data-modal="hangar" role="dialog" aria-modal="true" aria-label="Hangar">
+          <header class="modal-head">
+            <div>
+              <span class="eyebrow">Flota AEROCAMPO</span>
+              <h2>Hangar</h2>
+            </div>
+            <div class="hangar-tabs" id="hangar-filters" role="group" aria-label="Filtrar flota">
+              <button data-filter="all" class="active">Todas <span>16</span></button>
+              <button data-filter="plane">Aviones <span>8</span></button>
+              <button data-filter="drone">Drones <span>8</span></button>
+            </div>
+            <button class="modal-close" data-close title="Cerrar (Esc)" aria-label="Cerrar">✕</button>
+          </header>
+          <div class="hangar-body">
+            <div class="hangar-list" id="hangar-list" role="listbox" aria-label="Aeronaves"></div>
+            <div class="hangar-stage">
+              <canvas id="hangar-canvas"></canvas>
+              <span id="hangar-badge" class="stage-badge chip">Avión</span>
+              <span class="stage-hint">Vista previa 3D</span>
+              <div class="stage-name">
+                <b id="hangar-stage-name">Vulture</b>
+                <span id="hangar-stage-class">Ala volante de reconocimiento</span>
+              </div>
+            </div>
+            <div class="hangar-detail" id="hangar-detail">
+              <div class="ac-top">
+                <span id="hangar-cat" class="chip">Avión</span>
+                <span id="hangar-level" class="chip subtle">Intermedio</span>
+              </div>
+              <h3 id="hangar-name">Vulture</h3>
+              <p id="hangar-class" class="ac-class">Ala volante de reconocimiento</p>
+              <p id="hangar-tagline" class="ac-tagline">El cazador silencioso del valle</p>
+              <p id="hangar-desc" class="ac-desc"></p>
+              <div id="hangar-highlights" class="chips"></div>
+              <div id="hangar-specs" class="specs"></div>
+              <div id="hangar-spawn-note" class="detail-note"></div>
+              <button id="btn-hangar-use" class="btn primary big wide">Usar este avión</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- CONTROLLER -->
+        <section class="modal modal-controller hidden" data-modal="controller" role="dialog" aria-modal="true" aria-label="Configurar mando">
+          <header class="modal-head">
+            <div>
+              <span class="eyebrow">Mando y emisora</span>
+              <h2>Configurar control</h2>
+            </div>
+            <button class="modal-close" data-close title="Cerrar (Esc)" aria-label="Cerrar">✕</button>
+          </header>
+          <div class="ctrl-body">
+            <div class="ctrl-col">
+              <div id="pad-status" class="pad-status"><span class="dot"></span><div><b>Buscando mando…</b><span>Conecta tu mando o emisora por USB o Bluetooth.</span></div></div>
+              <div class="field">
+                <label for="ctrl-mode">Esquema de ejes</label>
+                <div class="select-wrap">
+                  <select id="ctrl-mode">
+                    <option value="auto">Automático (según el mando)</option>
+                    <option value="standard">Mando estándar (Xbox / PlayStation)</option>
+                    <option value="rc">Emisora RC (AETR)</option>
+                    <option value="custom">Personalizado (calibrado)</option>
+                  </select>
+                </div>
+                <p id="ctrl-hint" class="hint"></p>
+              </div>
+              <div class="readout">
+                <h4>Lectura en vivo</h4>
+                <div id="axis-bars" class="axis-bars"></div>
+                <div class="readout-sub">
+                  <h4>Botones / canales analógicos</h4>
+                  <div id="pad-buttons" class="btn-live-grid"></div>
+                </div>
+                <div class="controls-grid">
+                  <div class="ctl-tile thr"><span>Gas</span><b id="ctl-thr">0%</b></div>
+                  <div class="ctl-tile"><span>Alabeo</span><b id="ctl-roll">0.00</b></div>
+                  <div class="ctl-tile"><span>Cabeceo</span><b id="ctl-pitch">0.00</b></div>
+                  <div class="ctl-tile"><span>Guiñada</span><b id="ctl-yaw">0.00</b></div>
+                </div>
+              </div>
+            </div>
+            <div class="ctrl-col">
+              <div class="panel-box wizard hidden" id="wizard">
+                <div class="wizard-head">
+                  <span class="eyebrow">Asistente de calibración</span>
+                  <span id="wiz-progress">Paso 1 de 6</span>
+                </div>
+                <div class="wiz-dots" id="wiz-dots"></div>
+                <h4 id="wiz-title"></h4>
+                <p id="wiz-text" class="wiz-text"></p>
+                <div id="wiz-axes" class="axis-bars mini"></div>
+                <p id="wiz-msg" class="wiz-msg"></p>
+                <div class="wiz-actions">
+                  <button id="btn-wiz-capture" class="btn primary">Capturar</button>
+                  <button id="btn-wiz-cancel" class="btn">Cancelar</button>
+                </div>
+                <p class="hint small">Con mando: pulsa el botón <kbd>A</kbd> para capturar.</p>
+              </div>
+              <div class="field">
+                <label>Ejes extra (cámara y modo de vuelo)</label>
+                <div class="axis-map-grid">
+                  <div class="axis-map-field">
+                    <span>FOV cámara</span>
+                    <div class="select-wrap"><select id="ctrl-axis-cam" aria-label="Eje FOV de cámara"></select></div>
+                  </div>
+                  <div class="axis-map-field">
+                    <span>Inclinación cámara</span>
+                    <div class="select-wrap"><select id="ctrl-axis-cam2" aria-label="Eje inclinación de cámara"></select></div>
+                  </div>
+                  <div class="axis-map-field">
+                    <span>Modo Estab./Acro</span>
+                    <div class="select-wrap"><select id="ctrl-axis-mode" aria-label="Eje modo de vuelo"></select></div>
+                  </div>
+                </div>
+                <p class="hint small">Por defecto eje 4 = FOV, eje 5 = inclinación y eje 6 = modo. Elige «Ninguno» para desactivar un eje. Si tu mando mueve un canal que no aparece como eje, lo verás en la rejilla de botones (valor de 0.00 a 1.00).</p>
+              </div>
+              <div class="field">
+                <label>Ajuste fino</label>
+                <div class="check-row">
+                  <label class="check"><input type="checkbox" id="inv-roll" /> Invertir alabeo</label>
+                  <label class="check"><input type="checkbox" id="inv-pitch" /> Invertir cabeceo</label>
+                  <label class="check"><input type="checkbox" id="inv-yaw" /> Invertir guiñada</label>
+                </div>
+              </div>
+              <div class="slider-row">
+                <label for="ctrl-dz">Zona muerta <output id="ctrl-dz-val">0.07</output></label>
+                <input type="range" id="ctrl-dz" min="0" max="0.3" step="0.01" value="0.07" />
+              </div>
+              <div class="slider-row">
+                <label for="ctrl-expo">Expo (suavizado del centro) <output id="ctrl-expo-val">0.25</output></label>
+                <input type="range" id="ctrl-expo" min="0" max="0.8" step="0.05" value="0.25" />
+              </div>
+              <div class="ctrl-actions">
+                <button id="btn-calibrate" class="btn primary">Calibrar mando</button>
+                <button id="btn-ctrl-reset" class="btn">Restablecer</button>
+              </div>
+              <p class="hint small">Consejo: si usas una emisora RC por USB, actívala en modo «Joystick / HID» y mueve un stick para que el navegador la detecte. Los mandos Xbox/PlayStation suelen funcionar directamente.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- HELP -->
+        <section class="modal modal-help hidden" data-modal="help" role="dialog" aria-modal="true" aria-label="Ayuda">
+          <header class="modal-head">
+            <div>
+              <span class="eyebrow">Guía rápida</span>
+              <h2>Cómo se juega</h2>
+            </div>
+            <button class="modal-close" data-close title="Cerrar (Esc)" aria-label="Cerrar">✕</button>
+          </header>
+          <div class="help-body">
+            <div class="help-card">
+              <h3>🚶 A pie: explora el campo</h3>
+              <p class="sub">Teclado y ratón. El avión permanece aparcado en la pista o en la plataforma de drones.</p>
+              <div class="help-row"><span>Caminar</span><span class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span></div>
+              <div class="help-row"><span>Correr</span><span class="keys"><kbd>Shift</kbd></span></div>
+              <div class="help-row"><span>Saltar</span><span class="keys"><kbd>Espacio</kbd></span></div>
+              <div class="help-row"><span>Mover la cámara / mirar</span><span class="keys"><kbd>Arrastrar ratón</kbd> o <kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd></span></div>
+              <div class="help-row"><span>Cámara a pie: Seguir · Personaje · Libre</span><span class="keys"><kbd>C</kbd> o pestañas del panel</span></div>
+              <div class="help-row"><span>Cámara libre: mover · altura · acelerar</span><span class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · <kbd>Espacio</kbd>/<kbd>Q</kbd> · <kbd>Shift</kbd></span></div>
+              <div class="help-row"><span>Volar (con mando conectado)</span><span class="keys"><kbd>E</kbd> o <kbd>Start</kbd></span></div>
+              <div class="help-row"><span>Hangar</span><span class="keys"><kbd>Botón Hangar</kbd></span></div>
+            </div>
+
+            <div class="help-card">
+              <h3>✈️ En vuelo: solo mando o emisora</h3>
+              <p class="sub">La aeronave se pilota únicamente con el mando o la emisora RC. El teclado solo controla cámara, pausa y reinicio.</p>
+              <div class="help-row"><span>Gas · alabeo · cabeceo · guiñada</span><span class="keys"><kbd>Sticks / canales</kbd></span></div>
+              <div class="help-row"><span>Cambiar cámara (3.ª persona → FPV → suelo)</span><span class="keys"><kbd>C</kbd> o <kbd>B</kbd></span></div>
+              <div class="help-row"><span>Estación de cámara fija</span><span class="keys"><kbd>G</kbd></span></div>
+              <div class="help-row"><span>FOV − / + (en FPV, el de la cámara a bordo)</span><span class="keys"><kbd>←</kbd><kbd>→</kbd> o <kbd>LB</kbd><kbd>RB</kbd></span></div>
+              <div class="help-row"><span>Elevación / inclinación − / + (en FPV, la cámara)</span><span class="keys"><kbd>↑</kbd><kbd>↓</kbd> o <kbd>LT</kbd><kbd>RT</kbd></span></div>
+              <div class="help-row"><span>FPV: FOV e inclinación propios de cada aeronave</span><span class="keys">Panel Cámara o teclas; se guardan por avión/dron</span></div>
+              <div class="help-row"><span>Modo de vuelo: Estabilizado ↔ Acro</span><span class="keys"><kbd>X</kbd></span></div>
+              <div class="help-row"><span>Reiniciar en el despegue</span><span class="keys"><kbd>R</kbd> o <kbd>Y</kbd></span></div>
+              <div class="help-row"><span>Pausa</span><span class="keys"><kbd>P</kbd> / <kbd>Esc</kbd> o <kbd>Start</kbd></span></div>
+              <div class="help-row"><span>Volver a pie</span><span class="keys"><kbd>Back</kbd> o pausa</span></div>
+            </div>
+
+            <div class="help-card">
+              <h3>🎮 Mandos y emisoras RC</h3>
+              <div class="help-row"><span>Mando estándar (Xbox / PlayStation)</span><span class="keys">Stick izq.: gas + giro · Stick der.: alabeo + cabeceo</span></div>
+              <div class="help-row"><span>Emisora RC en modo AETR</span><span class="keys">Eje 0 alabeo · 1 cabeceo · 2 gas · 3 giro</span></div>
+              <div class="help-row"><span>¿No responde como esperas?</span><span class="keys">Abre <b>Mando</b> y usa «Calibrar mando»</span></div>
+              <div class="help-row"><span>Botones</span><span class="keys"><kbd>A</kbd> capturar en calibración · <kbd>Start</kbd> volar/pausa · <kbd>Back</kbd> a pie</span></div>
+            </div>
+
+            <div class="help-card">
+              <h3>💡 Consejos de vuelo</h3>
+              <div class="help-row"><span>Aviones</span><span class="keys">Acelera a fondo y tira suavemente del cabeceo para despegar</span></div>
+              <div class="help-row"><span>Drones</span><span class="keys">El gas va por el stick izquierdo arriba/abajo; sueltos, se nivelan</span></div>
+              <div class="help-row"><span>Modo Acro</span><span class="keys">Sin nivelación automática: giros, loops y flips completos</span></div>
+              <div class="help-row"><span>Pérdida</span><span class="keys">Si aparece «entrada en pérdida», baja el cabeceo y da gas</span></div>
+              <div class="help-row"><span>Aterrizaje</span><span class="keys">Reduce gas y toca la pista 36/18 con las alas niveladas y poca caída</span></div>
+              <div class="help-row"><span>Circuito FPV</span><span class="keys">7 puertas junto a la plataforma; pasa por ellas para practicar</span></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- PAUSE -->
+        <section class="pause-card hidden" data-modal="pause" role="dialog" aria-modal="true" aria-label="Pausa">
+          <div class="pause-icon">⏸</div>
+          <h2>Vuelo en pausa</h2>
+          <p id="pause-sub" class="pause-sub">Vulture · Cámara: 3.ª persona</p>
+          <p class="pause-keys"><kbd>P</kbd> o <kbd>Esc</kbd> para reanudar</p>
+          <div class="pause-actions">
+            <button id="btn-resume" class="btn primary big wide">▶ Reanudar vuelo</button>
+            <div class="pause-row">
+              <button id="btn-pause-reset" class="btn">↺ Reiniciar avión</button>
+              <button id="btn-pause-cam" class="btn">🎥 Cambiar cámara</button>
+            </div>
+            <button id="btn-pause-exit" class="btn ghost wide">Volver a pie</button>
+          </div>
+        </section>
+      </div>
+
+      <div id="toasts" aria-live="polite"></div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

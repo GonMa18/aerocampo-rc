@@ -1,0 +1,157 @@
+# Aerocampo RC
+
+Simulador de vuelo RC en el navegador hecho con **Three.js** y **Vite** (JavaScript puro, sin frameworks, modelos procedurales). Incluye 16 aeronaves (8 aviones y 8 drones), pista de 540 m, lago, circuito FPV, HUD/OSD, Hangar, cámara FPV a bordo con FOV e inclinación por aeronave y soporte de mando o emisora RC mediante la Gamepad API.
+
+La aeronave por defecto es la **Vulture**, un ala volante réplica del Flightory Stallion (doble motor tractor, winglets y cola en V).
+
+## Requisitos
+
+- **Node.js 20.19+ o 22.12+** (recomendado Node 22 LTS). Comprueba tu versión con `node -v`.
+- **npm** (se instala con Node.js).
+- Navegador moderno con **WebGL** y **Gamepad API** (Chrome, Edge o Firefox).
+- Para volar: un **mando o emisora RC** conectado por USB o Bluetooth. La aeronave **no** se pilota con teclado.
+- Para clonar el repositorio: `git`.
+
+## Instalación
+
+```bash
+git clone https://github.com/GonMa18/aerocampo-rc.git
+cd aerocampo-rc
+npm install
+```
+
+## Ejecutar en Windows
+
+Abre **PowerShell** (o la terminal de VS Code) en la carpeta del proyecto:
+
+```powershell
+cd aerocampo-rc
+npm install
+npm run dev
+```
+
+Después abre en el navegador:
+
+> http://127.0.0.1:5173
+
+Notas para Windows:
+
+- Si PowerShell muestra un error de políticas de scripts al ejecutar `npm`, usa `npm.cmd run dev` o ejecuta una vez en esa terminal:
+  ```powershell
+  Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+  ```
+- Si ya tienes el servidor de desarrollo arrancado en el puerto 5173, no hace falta relanzarlo: Vite aplica los cambios en caliente.
+- Para probar la versión de producción:
+  ```powershell
+  npm run build
+  npm run preview
+  ```
+  y abre http://127.0.0.1:4173
+- Para ejecutar las pruebas:
+  ```powershell
+  npm test
+  ```
+
+## Ejecutar en Linux
+
+Abre una terminal (bash/zsh) en la carpeta del proyecto:
+
+```bash
+cd aerocampo-rc
+npm install
+npm run dev
+```
+
+Después abre en el navegador:
+
+> http://127.0.0.1:5173
+
+Notas para Linux:
+
+- No instales nada con `sudo`. Si `npm install` da error de permisos, usa un gestor de versiones de Node como [nvm](https://github.com/nvm-sh/nvm) o configura npm con un prefijo de usuario.
+- El servidor escucha solo en `127.0.0.1:5173` (no requiere abrir puertos ni permisos de administrador).
+- Si quieres acceder desde otro dispositivo de la red local, ejecuta `npx vite --host 0.0.0.0 --port 5173`.
+- Si tu emisora RC no aparece como mando, revisa que esté en modo **Joystick / HID** y que el usuario tenga permisos de lectura del dispositivo USB (`lsusb` para identificarla).
+- Versión de producción y pruebas:
+  ```bash
+  npm run build
+  npm run preview
+  npm test
+  ```
+
+## Scripts disponibles
+
+| Comando | Qué hace |
+| --- | --- |
+| `npm run dev` | Servidor de desarrollo Vite en http://127.0.0.1:5173 con recarga en caliente. |
+| `npm run build` | Genera la versión de producción en `dist/`. |
+| `npm run preview` | Sirve `dist/` en http://127.0.0.1:4173 para probar la build. |
+| `npm test` | Ejecuta la batería de pruebas con `node --test` (física, cámara, mandos, catálogo). |
+
+## Controles
+
+### A pie
+
+| Acción | Control |
+| --- | --- |
+| Moverse | `W` `A` `S` `D` |
+| Correr | `Shift` |
+| Saltar | `Espacio` |
+| Mirar / orbitar | Arrastrar con el ratón o flechas |
+| Cambiar cámara (Seguir / Personaje / Libre) | `C` o pestañas del panel Cámara |
+| Mover cámara en modo Libre | `W` `A` `S` `D`, `Espacio` / `Q` para altura, `Shift` para acelerar |
+| Entrar a volar | `E` o botón `Start` del mando |
+| Abrir el Hangar | Botón Hangar de la barra superior |
+| Pausa | `P` o `Esc` |
+
+### En vuelo (solo mando o emisora RC)
+
+| Acción | Control |
+| --- | --- |
+| Gas, alabeo, cabeceo, guiñada | Ejes del mando (esquema automático estándar o AETR; calibrable) |
+| Cambiar cámara (3.ª persona / FPV / suelo) | `C` o botón `B` del mando |
+| Cámara desde la estación en tierra | `G` |
+| Ajustar FOV de la cámara FPV | Eje 4 (centrado = no toca) o flechas izquierda/derecha |
+| Ajustar inclinación de la cámara FPV | Eje 5 (centrado = no toca) o flechas arriba/abajo |
+| Cambiar Estabilizado / Acro | `X`, eje 6 (posición) o panel de vuelo; el modo se recuerda |
+| Reaparecer / reiniciar | `R` o botón `Y` |
+| Salir del vuelo | `Back` / `Esc` |
+
+En el modal **Mando** (icono de mando en la barra superior) puedes:
+
+- Ver la **lectura en vivo** de todos los ejes y el valor analógico de todos los botones del mando/emisora.
+- Elegir el esquema (Automático, Mando estándar, Emisora RC AETR o Personalizado).
+- Calibrar el mando paso a paso.
+- Invertir alabeo, cabeceo o guiñada, y ajustar zona muerta y expo.
+- Asignar los **ejes extra** de FOV de cámara, inclinación de cámara y modo Estabilizado/Acro.
+
+El **volumen** se ajusta en la barra superior derecha (junto al icono del altavoz), donde también está el botón de silencio. El audio se desbloquea con el primer clic o toque en la página.
+
+## Estructura del proyecto
+
+```
+src/
+  main.js             Bucle principal, estados de juego y entrada
+  audio/              AudioEngine (WebAudio sintetizado)
+  data/aircraft.js    Catálogo de 16 aeronaves y física
+  game/               Cámara, piloto y vista previa del Hangar
+  input/              Mapeo y calibración de mando/emisora (Gamepad API)
+  sim/                Física de vuelo (aviones, drones, colisiones)
+  ui/                 Paneles de Hangar, Mando, Cámara y HUD
+  world/              Mundo procedural y modelos 3D de las aeronaves
+tests/                Pruebas automáticas (node --test)
+index.html            Interfaz de la aplicación
+```
+
+## Problemas frecuentes
+
+- **El mando no aparece**: pulsa algún botón del mando antes de abrir el modal «Mando»; en Windows algunas emisoras necesitan cable de datos y modo «Joystick / HID». En Linux comprueba que el dispositivo sea accesible por tu usuario.
+- **No se oye nada al principio**: el navegador requiere una interacción del usuario; pulsa «Entrar al campo» o cualquier botón y el audio se activará.
+- **Puerto ocupado**: cierra el otro servidor que use el puerto 5173 o lanza `npx vite --port 5174`.
+- **La página no carga los módulos**: asegúrate de abrirla desde `http://127.0.0.1:5173` (no abriendo `index.html` directamente como archivo).
+
+## Créditos
+
+- Desarrollado por Gonzalo de Maguregui ([@GonMa18](https://github.com/GonMa18)).
+- Motor 3D: [Three.js](https://threejs.org/) (MIT). Empaquetado y servidor de desarrollo: [Vite](https://vite.dev/) (MIT).
+- La Vulture está inspirada en el Flightory Stallion; modelo procedural propio.
