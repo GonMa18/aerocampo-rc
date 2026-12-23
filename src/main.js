@@ -483,21 +483,16 @@ function revertSettingsPreview() {
   generalSnapshot = null;
 }
 
-// Confirmación visible al pulsar Aplicar: parpadeo del botón y etiqueta temporal.
+// Confirmación visible al pulsar Aplicar: un salto rápido del botón.
 let appliedTimer = 0;
 function flashApplied() {
   const btn = ui.settingsApply;
   if (!btn) return;
-  const label = btn.querySelector('.btn-label');
   btn.classList.remove('applied');
   void btn.offsetWidth; // reinicia la animación si se pulsa varias veces
   btn.classList.add('applied');
-  if (label) label.textContent = 'Aplicado';
   clearTimeout(appliedTimer);
-  appliedTimer = setTimeout(() => {
-    btn.classList.remove('applied');
-    if (label) label.textContent = 'Aplicar';
-  }, 1100);
+  appliedTimer = setTimeout(() => btn.classList.remove('applied'), 400);
 }
 
 const pct = (v) => `${Math.round(v * 100)}%`;
