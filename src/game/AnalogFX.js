@@ -16,6 +16,8 @@ export class AnalogFX {
     this.h = 0;
     this.wasActive = false;
     this.bands = [];
+    this.vtears = [];
+    this.smudges = [];
     this.rollY = 0;
     this.dropout = 0;
     this.dropoutAlpha = 0;
@@ -23,6 +25,8 @@ export class AnalogFX {
     this.vslipOffset = 0;
     this.tearAcc = 0;
     this.bigAcc = 0;
+    this.vtearAcc = 0;
+    this.smudgeAcc = 0;
     this.chromaAcc = 0;
     this.lineAcc = 0;
     this.frameFlip = 0;
@@ -138,6 +142,8 @@ export class AnalogFX {
         ctx.clearRect(0, 0, this.w, this.h);
         this.sceneCanvas.style.transform = '';
         this.bands.length = 0;
+        this.vtears.length = 0;
+        this.smudges.length = 0;
         this.dropout = 0;
         this.vslip = 0;
       }
@@ -193,6 +199,38 @@ export class AnalogFX {
       this._spawnBand(h, s, rb, 'full');
     }
     if (this.dropout > 0) this.dropout -= dt;
+    // Roturas verticales aleatorias (columnas de imagen desplazadas/desgarradas)
+    this.vtearAcc += dt * (0.6 + 3.2 * s);
+    while (this.vtearAcc > 1) {
+      this.vtearAcc -= 1;
+      const vw = 6 + rand() * rand() * (50 + 90 * s);
+      const vh = h * (0.2 + rand() * 0.8);
+      this.vtears.push({
+        x: rand() * Math.max(1, w - vw),
+        w: vw,
+        h: vh,
+        y: rand() * Math.max(1, h - vh),
+        dx: (rand() * 2 - 1) * 18 * (0.4 + s),
+        dy: (rand() * 2 - 1) * h * (0.04 + 0.14 * s),
+        ttl: 0.04 + rand() * 0.1,
+        chroma: rand() * (0.3 + 0.7 * rb),
+        hue: rand() * 360,
+      });
+    }
+    // Manchas de señal lavada / velada (zonas descoloridas o teñidas)
+    this.smudgeAcc += dt * (0.45 + 2.2 * s);
+    while (this.smudgeAcc > 1) {
+      this.smudgeAcc -= 1;
+      this.smudges.push({
+        x: rand() * w,
+        y: rand() * h,
+        r: 40 + rand() * 160,
+        ttl: 0.15 + rand() * 0.5,
+        maxTtl: 0.65,
+        kind: rand(),
+        hue: rand() * 360,
+      });
+    }
 
     // 3) Dibujar bandas: trozo real de la imagen desplazado + ruido + tinta cromática
     for (let i = this.bands.length - 1; i >= 0; i--) {
@@ -244,6 +282,125 @@ export class AnalogFX {
       if (rb > 0.03 && b.chroma > 0.05) {
         this._fillNoise(ctx, 0, y, w, bh, 0.25 + 0.5 * rb * b.chroma, true);
       }
+      ctx.restore();
+    }
+
+    // 3b) Roturas verticales: copia de columnas reales desplazadas en vertical/horizontal
+    for (let i = this.vtears.length - 1; i >= 0; i--) {
+      const v = this.vtears[i];
+      v.ttl -= dt;
+      if (v.ttl <= 0) {
+        this.vtears.splice(i, 1);
+        continue;
+      }
+      const sx = (v.x / w) * sw;
+      const swPart = Math.max(1, (v.w / w) * sw);
+      const sy = (v.y / h) * sh;
+      const shPart = Math.max(1, (v.h / h) * sh);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(v.x, v.y, v.w, v.h);
+      ctx.clip();
+      ctx.drawImage(src, sx, sy, swPart, shPart, v.x + v.dx, v.y + v.dy, v.w, v.h);
+      if (rb > 0.03 && v.chroma > 0.05) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        ctx.globalAlpha = Math.min(0.8, 0.25 + 0.55 * rb * v.chroma);
+        ctx.filter = `hue-rotate(${v.hue.toFixed(0)}deg) saturate(${(2 + 5 * rb).toFixed(1)})`;
+        ctx.drawImage(src, sx, sy, swPart, shPart, v.x + v.dx * 1.8, v.y + v.dy * 1.4, v.w, v.h);
+        ctx.restore();
+      }
+      this._fillNoise(ctx, v.x, v.y, v.w, v.h, (0.12 + 0.35 * s) * (0.5 + rand()));
+      if (rb > 0.05 && v.chroma > 0.1) this._fillNoise(ctx, v.x, v.y, v.w, v.h, 0.2 + 0.4 * rb * v.chroma, true);
+      ctx.restore();
+    }
+
+    // 3c) Manchas de señal velada: zonas lavadas (blanco/cian) o teñidas de color
+    for (let i = this.smudges.length - 1; i >= 0; i--) {
+      const m = this.smudges[i];
+      m.ttl -= dt;
+      if (m.ttl <= 0) {
+        this.smudges.splice(i, 1);
+        continue;
+      }
+      const life = Math.min(1, m.ttl / 0.25);
+      const g = ctx.createRadialGradient(m.x, m.y, 0, m.x, m.y, m.r);
+      let col;
+      if (m.kind < 0.55) {
+        // lavado pálido/cian (imagen sobreexpuesta y sin color)
+        col = `rgba(205, 235, 235, ${(0.16 * s * life).toFixed(3)})`;
+        g.addColorStop(0, col);
+        g.addColorStop(0.6, `rgba(190, 225, 235, ${(0.09 * s * life).toFixed(3)})`);
+      } else if (m.kind < 0.8) {
+        // velo cálido/naranja rojizo
+        col = `rgba(255, 120, 70, ${(0.13 * s * life).toFixed(3)})`;
+        g.addColorStop(0, col);
+        g.addColorStop(0.6, `rgba(220, 90, 80, ${(0.07 * s * life).toFixed(3)})`);
+      } else {
+        // mancha de color (arcoíris) según nivel de chroma
+        col = `hsla(${m.hue.toFixed(0)}, 95%, 62%, ${(0.12 * rb * life).toFixed(3)})`;
+        g.addColorStop(0, col);
+        g.addColorStop(0.6, `hsla(${(m.hue + 70).toFixed(0)}, 95%, 58%, ${(0.07 * rb * life).toFixed(3)})`);
+      }
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.ellipse(m.x, m.y, m.r * 1.25, m.r * 0.7, rand() * 0.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 3d) Fantasma/ghosting de la imagen y grano general (no uniforme: solo con señal degradada)
+    if (s > 0.08) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = Math.min(0.22, 0.04 + 0.22 * s);
+      const gdx = (rand() * 2 - 1) * (3 + 8 * s);
+      const gdy = (rand() * 2 - 1) * (2 + 4 * s);
+      ctx.drawImage(src, gdx, gdy, w, h);
+      ctx.restore();
+      this._fillNoise(ctx, 0, 0, w, h, 0.03 + 0.11 * s);
+    }
+
+    // 3e) Confeti de ruido ("sal y pimienta") y motas cromáticas por toda la imagen
+    const speckCount = Math.floor(20 + 150 * s + 90 * rb * (0.4 + 0.6 * s));
+    for (let i = 0; i < speckCount; i++) {
+      const px = rand() * w;
+      const py = rand() * h;
+      const pw = 1 + rand() * 2.4;
+      const ph = 1 + rand() * 2;
+      const pick = rand();
+      if (pick < 0.45) {
+        ctx.fillStyle = rand() < 0.6 ? 'rgba(255,255,255,0.75)' : 'rgba(0,0,0,0.65)';
+      } else if (pick < 0.75 && rb > 0.04) {
+        ctx.fillStyle = `hsla(${(rand() * 360).toFixed(0)}, 95%, 62%, ${(0.45 + 0.45 * rb).toFixed(2)})`;
+      } else {
+        continue;
+      }
+      ctx.fillRect(px, py, pw, ph);
+    }
+    // Pequeños trazos horizontales cromáticos desperdigados (chroma noise)
+    if (rb > 0.03) {
+      const dashCount = Math.floor((2 + 10 * rb * (0.4 + 0.6 * s)) * (1 + rand()));
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      for (let i = 0; i < dashCount; i++) {
+        ctx.globalAlpha = 0.3 + 0.45 * rb;
+        ctx.fillStyle = `hsl(${(rand() * 360).toFixed(0)}, 95%, 60%)`;
+        ctx.fillRect(rand() * w, rand() * h, 4 + rand() * 26, 1 + rand() * 2.2);
+      }
+      ctx.restore();
+    }
+    // 3f) Bandas verticales finas de desgarro/ruido ocasionales
+    if (rand() < dt * (0.6 + 4 * s)) {
+      const bx = rand() * w;
+      const bw = 1 + rand() * 4;
+      ctx.save();
+      ctx.globalAlpha = 0.2 + 0.4 * s;
+      ctx.fillStyle = rand() < 0.5 ? '#e8f6ff' : '#000';
+      ctx.fillRect(bx, rand() * h * 0.2, bw, h * (0.3 + rand() * 0.7));
       ctx.restore();
     }
 
