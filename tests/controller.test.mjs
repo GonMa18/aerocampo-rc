@@ -21,24 +21,26 @@ import {
 
 const gp = (axes, mapping = 'standard') => ({ axes, mapping });
 
-test('standard gamepad: idle gives half throttle and centred sticks', () => {
+test('standard gamepad: centered throttle is zero by default', () => {
   const m = buildMapping(DEFAULT_CONTROLLER_SETTINGS, gp([0, 0, 0, 0]));
   assert.equal(m.id, 'standard');
+  assert.equal(m.throttleCenterZero, true);
   const c = computeControls(m, gp([0, 0, 0, 0]));
-  assert.equal(c.throttle, 0.5);
+  assert.equal(c.throttle, 0);
   assert.equal(c.roll, 0);
   assert.equal(c.pitch, 0);
   assert.equal(c.yaw, 0);
+  assert.equal(c.moveForward, 0);
 });
 
 test('standard gamepad: full throttle, right roll, nose up, yaw right', () => {
   const m = buildMapping(DEFAULT_CONTROLLER_SETTINGS, gp([0, 0, 0, 0]));
-  // axis 1 = -1 (stick fully up), axis 2 = +1 (right stick right), axis 3 = +1 (right stick down = nose up), axis 0 = +1
+  // axis 1 = -1 (stick fully up), axis 2 = +1 (right stick right), axis 3 = +1 (right stick down), axis 0 = +1
   const c = computeControls(m, gp([1, -1, 1, 1]));
   assert.equal(c.throttle, 1);
   assert.equal(c.roll, 1);
-  // Cabeceo invertido por defecto: stick abajo (+1) da morro abajo.
-  assert.equal(c.pitch, -1);
+  // Cabeceo invertido por defecto: stick abajo (+1) da morro arriba.
+  assert.equal(c.pitch, 1);
   assert.equal(c.yaw, 1);
   // idle stick positions -> zero throttle
   const low = computeControls(m, gp([0, 1, 0, 0]));
@@ -50,7 +52,7 @@ test('RC AETR mapping: throttle axis 2, roll 0, pitch 1, yaw 3', () => {
   assert.equal(m.id, 'rc');
   const c = computeControls(m, gp([1, -1, 1, -1], ''));
   assert.equal(c.roll, 1);
-  assert.equal(c.pitch, 1);
+  assert.equal(c.pitch, -1);
   assert.equal(c.throttle, 1);
   assert.equal(c.yaw, -1);
   assert.equal(PRESET_DEFS.rc.throttle.axis, 2);
@@ -66,11 +68,11 @@ test('invert flags and deadzone work', () => {
   const c = computeControls(m, gp([0.05, 0, 0.8, 0.8]));
   assert.equal(c.yaw, 0, 'inside deadzone');
   assert.ok(c.roll < 0, 'roll inverted');
-  // El cabeceo ya viene invertido por defecto: la casilla lo vuelve a invertir.
-  assert.ok(c.pitch > 0, 'pitch inverted over the new default');
+  // El cabeceo viene invertido por defecto: la casilla lo vuelve a invertir.
+  assert.ok(c.pitch < 0, 'pitch inverted over the new default');
   const full = computeControls(m, gp([-1, 0, -1, -1]));
   assert.equal(full.roll, 1);
-  assert.equal(full.pitch, -1);
+  assert.equal(full.pitch, 1);
   assert.equal(full.yaw, 1);
 });
 
@@ -105,14 +107,15 @@ test('detectAxisMove picks the largest moved axis and ignores noise', () => {
   assert.deepEqual(r2, { axis: 1, delta: 0.5 });
 });
 
-test('flight mode axis: default axis 6, configurable, axis-only (no button)', () => {
+test('flight mode axis: default axis 6, configurable, button R1 default 5', () => {
   assert.equal(DEFAULT_CONTROLLER_SETTINGS.flightModeAxis, 6);
-  assert.equal('flightModeButton' in DEFAULT_CONTROLLER_SETTINGS, false);
+  assert.equal(DEFAULT_CONTROLLER_SETTINGS.flightModeButton, 5);
   const m = buildMapping(DEFAULT_CONTROLLER_SETTINGS, gp([], 'standard'));
   assert.equal(m.flightModeAxis, 6);
-  assert.equal('flightModeButton' in m, false);
-  const custom = buildMapping({ mode: 'rc', flightModeAxis: 7 }, gp([], ''));
+  assert.equal(m.flightModeButton, 5);
+  const custom = buildMapping({ mode: 'rc', flightModeAxis: 7, flightModeButton: -1 }, gp([], ''));
   assert.equal(custom.flightModeAxis, 7);
+  assert.equal(custom.flightModeButton, -1);
 });
 
 test('resolveFlightModeChannel: axis position changes, center ignored, no repeated forcing', () => {
@@ -239,25 +242,67 @@ test('resolveVtolChannel: button channel works as FW/MR position switch (B4)', (
 });
 
 test('characterControlsFromPad: throttle/yaw move, pitch/roll rotate the camera', () => {
-  // Standard pad: throttle is centered at 0.5, so up/down walks forward/back.
   // Deadband 0.08 con reescalado: (|v| - 0.08) / (1 - 0.08).
   const std = characterControlsFromPad({ throttle: 1, yaw: 0.5, pitch: 0.4, roll: 0.6 }, 'standard');
   assert.equal(std.forward, 1);
   assert.ok(Math.abs(std.right - 0.45652173913043476) < 1e-9);
   assert.ok(Math.abs(std.lookYaw - -0.5652173913043478) < 1e-9); // roll right -> look right
-  assert.ok(Math.abs(std.lookPitch - 0.34782608695652173) < 1e-9); // pitch up -> look up
+  // El cabeceo de vuelo va invertido; la cámara mantiene arriba = mirar arriba.
+  assert.ok(Math.abs(std.lookPitch - -0.34782608695652173) < 1e-9);
   const idle = characterControlsFromPad({ throttle: 0.5, yaw: 0, pitch: 0, roll: 0 }, 'standard');
   assert.deepEqual(idle, { forward: 0, right: 0, lookYaw: 0, lookPitch: 0 });
   const dead = characterControlsFromPad({ throttle: 0.52, yaw: 0.04, pitch: 0, roll: 0 }, 'standard');
   assert.equal(dead.forward, 0);
   assert.equal(dead.right, 0);
 
-  // RC/custom: throttle is unipolar 0..1 (low = idle, high = forward).
+  // RC/custom: el personaje usa el gas centrado (arriba adelante, centro parado, abajo atrás).
   const rc = characterControlsFromPad({ throttle: 0.6, yaw: -0.3, pitch: -0.2, roll: -1 }, 'rc');
-  assert.ok(Math.abs(rc.forward - 0.5652173913043478) < 1e-9);
+  assert.ok(Math.abs(rc.forward - 0.13043478260869565) < 1e-9);
   assert.ok(Math.abs(rc.right - -0.2391304347826087) < 1e-9);
   assert.equal(rc.lookYaw, 1);
-  assert.ok(Math.abs(rc.lookPitch - -0.13043478260869565) < 1e-9);
+  assert.ok(Math.abs(rc.lookPitch - 0.13043478260869565) < 1e-9);
+
+  // moveForward calculado por computeControls permite ir hacia atrás con RC.
+  const back = characterControlsFromPad({ moveForward: -0.8, throttle: 0, yaw: 0, pitch: 0, roll: 0 }, 'rc');
+  assert.equal(back.forward, -0.8);
+});
+
+test('throttle center zero: default on standard, off RC, configurable', () => {
+  const std = buildMapping(DEFAULT_CONTROLLER_SETTINGS, gp([0, 0, 0, 0]));
+  assert.equal(std.throttleCenterZero, true);
+  assert.equal(computeControls(std, gp([0, 0, 0, 0])).throttle, 0);
+  assert.equal(computeControls(std, gp([0, -1, 0, 0])).throttle, 1);
+
+  const rc = buildMapping({ mode: 'rc' }, gp([0, 0, 0, 0], ''));
+  assert.equal(rc.throttleCenterZero, false);
+  assert.equal(computeControls(rc, gp([0, 0, 0, 0], '')).throttle, 0.5);
+
+  const stdNo = buildMapping({ mode: 'standard', throttleCenterZero: false }, gp([0, 0, 0, 0]));
+  assert.equal(stdNo.throttleCenterZero, false);
+  assert.equal(computeControls(stdNo, gp([0, 0, 0, 0])).throttle, 0.5);
+
+  const rcYes = buildMapping({ mode: 'rc', throttleCenterZero: true }, gp([0, 0, 0, 0], ''));
+  assert.equal(rcYes.throttleCenterZero, true);
+  assert.equal(computeControls(rcYes, gp([0, 0, 0, 0], '')).throttle, 0);
+});
+
+test('button equivalents: R1 mode (5), L1 VTOL (4), B3 angle down (3), B1 angle up (1), configurable', () => {
+  assert.equal(DEFAULT_CONTROLLER_SETTINGS.flightModeButton, 5);
+  assert.equal(DEFAULT_CONTROLLER_SETTINGS.vtolButton, 4);
+  assert.equal(DEFAULT_CONTROLLER_SETTINGS.angleDownButton, 3);
+  assert.equal(DEFAULT_CONTROLLER_SETTINGS.angleUpButton, 1);
+  const std = buildMapping(DEFAULT_CONTROLLER_SETTINGS, gp([0, 0, 0, 0]));
+  assert.equal(std.flightModeButton, 5);
+  assert.equal(std.vtolButton, 4);
+  assert.equal(std.angleDownButton, 3);
+  assert.equal(std.angleUpButton, 1);
+  const custom = buildMapping({
+    mode: 'standard', flightModeButton: 7, vtolButton: -1, angleDownButton: 6, angleUpButton: 7,
+  }, gp([0, 0, 0, 0]));
+  assert.equal(custom.flightModeButton, 7);
+  assert.equal(custom.vtolButton, -1);
+  assert.equal(custom.angleDownButton, 6);
+  assert.equal(custom.angleUpButton, 7);
 });
 
 test('keyboardFlightControls: WASD flies, arrows pitch/roll; ground view uses IJKL for throttle/yaw', () => {

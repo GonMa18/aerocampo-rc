@@ -843,7 +843,11 @@ function updateFlight(dt) {
   }
 
   // Teclas de cámara / modo / reinicio / salida (configurables en la ventana «Teclado»).
-  if (input.wasPressed(kbSettings.cycleCamera) || input.padPressed(1)) cycleCamera(); // C / B por defecto
+  // Botón 1 = B/Círculo en mandos estándar; si está asignado a una acción (p. ej. B1 = R2),
+  // no debe cambiar también la cámara. El teclado (C) sigue cambiando la cámara siempre.
+  const padCameraCycle = input.padPressed(1)
+    && !(standardPad && [angleUpButton, angleDownButton, modeButton, vtolButton].includes(1));
+  if (input.wasPressed(kbSettings.cycleCamera) || padCameraCycle) cycleCamera(); // C o botón de cámara (si no está asignado a otra acción)
   if (input.wasPressed(kbSettings.groundCamera)) groundStationKey();
   if (input.wasPressed(kbSettings.modeToggle)) toggleFlightMode(); // E por defecto: Estabilizado/Acro
   if (input.wasPressed(kbSettings.vtolToggle)) toggleVtolMode(); // Q por defecto: FW/MR (solo Vulture)
@@ -856,6 +860,10 @@ function updateFlight(dt) {
   const cameraAxis2 = Number((input.mapping && input.mapping.cameraAxis2 !== undefined) ? input.mapping.cameraAxis2 : (input.settings?.cameraAxis2 ?? 5));
   const flightModeAxis = Number((input.mapping && input.mapping.flightModeAxis !== undefined) ? input.mapping.flightModeAxis : (input.settings?.flightModeAxis ?? 6));
   const deadzone = Math.max(0.05, Number(input.settings?.deadzone ?? 0.07));
+  const standardPad = input.pad?.mapping === 'standard';
+  const modeButton = Number(input.mapping?.flightModeButton ?? input.settings?.flightModeButton ?? 5);
+  const angleDownButton = Number(input.mapping?.angleDownButton ?? input.settings?.angleDownButton ?? 3);
+  const angleUpButton = Number(input.mapping?.angleUpButton ?? input.settings?.angleUpButton ?? 1);
 
   const readAxis = (idx) => {
     if (!Number.isFinite(idx) || idx < 0 || idx >= axes.length) return null;
@@ -904,6 +912,10 @@ function updateFlight(dt) {
   if (modeChannel.mode && physics.mode !== 'libre') {
     toggleFlightMode(modeChannel.mode);
   }
+  // Botón equivalente al eje 6 en mandos estándar (PS4/Xbox): R1 por defecto.
+  if (standardPad && modeButton >= 0 && input.padPressed(modeButton) && physics.mode !== 'libre') {
+    toggleFlightMode();
+  }
 
   // Eje FW/MR (por defecto eje 7): canal de POSICION ala fija <-> multirrotor, solo en aeronaves VTOL.
   // Mismo comportamiento que el eje de modo: solo actúa al cambiar de posición.
@@ -917,6 +929,12 @@ function updateFlight(dt) {
     const axes = input.axes || [];
     const axisConfigured = Number.isFinite(vtolAxis) && vtolAxis >= 0;
     const axisAvailable = axisConfigured && vtolAxis < axes.length;
+    if (standardPad && !axisAvailable) {
+      // Mandos estándar (PS4/Xbox): L1 (botón 4) es momentáneo, alterna FW/MR al pulsar.
+      if (Number.isFinite(vtolButton) && vtolButton >= 0 && input.padPressed(vtolButton)) {
+        toggleVtolMode();
+      }
+    } else {
     let vtolRaw = axisAvailable ? readAxis(vtolAxis) : null;
     let vtolBtnRaw = null;
     if (!axisAvailable && Number.isFinite(vtolButton) && vtolButton >= 0) {
@@ -935,6 +953,7 @@ function updateFlight(dt) {
       buttonState: vtolChannel.buttonState,
     });
     if (vtolChannel.mode) setVtolMode(vtolChannel.mode);
+    }
   }
 
   // Cámara "desde el suelo": se sitúa en la cabeza del piloto.
@@ -952,11 +971,24 @@ function updateFlight(dt) {
     pilot.setFlightPose(true);
   }
 
+  // Botones equivalentes a L2/R2 (por defecto B3 = bajar inclinación, B1 = subirla) en mandos estándar.
+  if (standardPad) {
+    if (angleDownButton >= 0) {
+      heldFire('angBtnDown', input.padPressed(angleDownButton), input.padDown(angleDownButton), dt, () => adjustAngleBy(-1));
+    }
+    if (angleUpButton >= 0) {
+      heldFire('angBtnUp', input.padPressed(angleUpButton), input.padDown(angleUpButton), dt, () => adjustAngleBy(1));
+    }
+  }
+
   if (input.padPressed(8)) { // Back: salir
     exitFlight();
     return;
   }
-  if (input.wasPressed(kbSettings.retry) || input.padPressed(3)) { // R / Y: reaparecer (bien)
+  // En mandos estándar, el botón 3 (Y/Triángulo) puede estar asignado a L2 (bajar cámara);
+  // en ese caso no se usa para reaparecer en vuelo normal (R, pausa o choque siguen disponibles).
+  const padRetry = input.padPressed(3) && !(standardPad && angleDownButton === 3);
+  if (input.wasPressed(kbSettings.retry) || padRetry) { // R / Y: reaparecer (bien)
     retryFlight();
     return;
   }
