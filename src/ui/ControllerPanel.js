@@ -120,6 +120,10 @@ export class ControllerPanel {
     this.axisMode = $('#ctrl-axis-mode');
     this.axisVtol = $('#ctrl-axis-vtol');
     this.btnVtol = $('#ctrl-btn-vtol');
+    this.btnMode = $('#ctrl-btn-mode');
+    this.btnAngleDown = $('#ctrl-btn-angle-down');
+    this.btnAngleUp = $('#ctrl-btn-angle-up');
+    this.throttleCenter = $('#ctrl-throttle-center');
     this._axisOptsKey = '';
     this._btnOptsKey = '';
 
@@ -156,6 +160,9 @@ export class ControllerPanel {
       ['flightModeAxis', this.axisMode],
       ['vtolAxis', this.axisVtol],
       ['vtolButton', this.btnVtol],
+      ['flightModeButton', this.btnMode],
+      ['angleDownButton', this.btnAngleDown],
+      ['angleUpButton', this.btnAngleUp],
     ]) {
       if (!el) continue;
       el.addEventListener('change', () => {
@@ -177,6 +184,14 @@ export class ControllerPanel {
           },
         });
         this.onFeedback('click');
+      });
+    }
+
+    if (this.throttleCenter) {
+      this.throttleCenter.addEventListener('change', () => {
+        this.input.setSettings({ throttleCenterZero: this.throttleCenter.checked });
+        this.onFeedback('click');
+        this._refreshHint();
       });
     }
 
@@ -253,6 +268,7 @@ export class ControllerPanel {
   syncSettingsUI() {
     const s = this.input.settings;
     this._syncModeSelect();
+    this._syncThrottleCenter();
     for (const key of ['roll', 'pitch', 'yaw']) {
       this.inv[key].checked = !!s.invert?.[key];
     }
@@ -272,6 +288,13 @@ export class ControllerPanel {
     const shown = s.mode === 'custom' && this.input.mapping?.id !== 'custom' ? 'auto' : s.mode;
     const value = ['auto', 'standard', 'rc', 'custom'].includes(shown) ? shown : 'auto';
     if (this.modeEl && this.modeEl.value !== value) this.modeEl.value = value;
+  }
+
+  /** Checkbox «Throttle 0 en el centro»: refleja el valor efectivo del mando activo. */
+  _syncThrottleCenter() {
+    if (!this.throttleCenter) return;
+    const checked = !!this.input.mapping?.throttleCenterZero;
+    if (this.throttleCenter.checked !== checked) this.throttleCenter.checked = checked;
   }
 
   /** Rellena el selector de mando activo con todos los gamepads conectados. */
@@ -296,26 +319,36 @@ export class ControllerPanel {
     this.padSelect.disabled = !pads.length;
   }
 
-  /** Rellena el desplegable del botón FW/MR con todos los botones posibles del mando. */
+  /** Rellena los desplegables de botones equivalentes (modo, FW/MR y cámara L2/R2). */
   _refreshButtonSelect(force = false) {
     const buttonsLen = (this.input.pad?.buttons || []).length;
     const s = this.input.settings || {};
+    const defs = [
+      ['flightModeButton', this.btnMode, 5],
+      ['vtolButton', this.btnVtol, 4],
+      ['angleDownButton', this.btnAngleDown, 3],
+      ['angleUpButton', this.btnAngleUp, 1],
+    ];
     let maxIdx = Math.max(9, buttonsLen - 1);
-    const n = Number(s.vtolButton);
-    if (Number.isFinite(n) && n > maxIdx) maxIdx = n;
+    for (const [k] of defs) {
+      const n = Number(s[k]);
+      if (Number.isFinite(n) && n > maxIdx) maxIdx = n;
+    }
     const count = Math.max(buttonsLen, maxIdx + 1, 10);
     const key = `${buttonsLen}|${count}`;
     if (!force && this._btnOptsKey === key) return;
     this._btnOptsKey = key;
-    if (!this.btnVtol) return;
-    const raw = s.vtolButton;
-    const cur = raw === undefined || raw === null ? 4 : Number(raw);
-    let html = '<option value="-1">Ninguno</option>';
-    for (let i = 0; i < count; i++) {
-      html += `<option value="${i}">Botón B${i}${i >= buttonsLen ? ' (sin señal)' : ''}</option>`;
+    for (const [k, el, def] of defs) {
+      if (!el) continue;
+      const raw = s[k];
+      const cur = raw === undefined || raw === null ? def : Number(raw);
+      let html = '<option value="-1">Ninguno</option>';
+      for (let i = 0; i < count; i++) {
+        html += `<option value="${i}">Botón B${i}${i >= buttonsLen ? ' (sin señal)' : ''}</option>`;
+      }
+      el.innerHTML = html;
+      el.value = Number.isFinite(cur) && cur >= 0 && cur < count ? String(cur) : '-1';
     }
-    this.btnVtol.innerHTML = html;
-    this.btnVtol.value = Number.isFinite(cur) && cur >= 0 && cur < count ? String(cur) : '-1';
   }
 
   /** Rellena los desplegables de ejes extra con todos los ejes posibles del mando. */
@@ -490,7 +523,14 @@ export class ControllerPanel {
     }
     renderAxisBars(this.axisBars, axesView, { roles, padTo });
     const btnRoles = {};
-    if (Number.isFinite(vtolBtnIdx) && vtolBtnIdx >= 0) btnRoles[vtolBtnIdx] = 'FW/MR';
+    const addBtnRole = (key, label) => {
+      const idx = Number(input.mapping?.[key] ?? s[key]);
+      if (Number.isFinite(idx) && idx >= 0) btnRoles[idx] = btnRoles[idx] ? `${btnRoles[idx]}/${label}` : label;
+    };
+    addBtnRole('flightModeButton', 'MODO');
+    addBtnRole('vtolButton', 'FW/MR');
+    addBtnRole('angleDownButton', 'ÁNG−');
+    addBtnRole('angleUpButton', 'ÁNG+');
     renderButtonValues(this.axisButtons, input.pad?.buttons || [], btnRoles);
     const c = input.controls || { throttle: 0, roll: 0, pitch: 0, yaw: 0 };
     const thr = `${Math.round(clamp(c.throttle, 0, 1) * 100)}%`;
@@ -504,6 +544,7 @@ export class ControllerPanel {
     setSigned(this.ctl.yaw, c.yaw);
 
     this._syncModeSelect();
+    this._syncThrottleCenter();
     this._refreshHint();
     if (input.wizard) {
       renderAxisBars(this.wizAxes, axes, { mini: true });

@@ -23,7 +23,7 @@ export const PRESET_DEFS = {
     throttle: { axis: 1, lowRaw: 1, highRaw: -1 },
     yaw: { axis: 0, center: 0, sign: 1 },
     roll: { axis: 2, center: 0, sign: 1 },
-    pitch: { axis: 3, center: 0, sign: -1 },
+    pitch: { axis: 3, center: 0, sign: 1 },
   },
   rc: {
     id: 'rc',
@@ -32,7 +32,7 @@ export const PRESET_DEFS = {
     throttle: { axis: 2, lowRaw: -1, highRaw: 1 },
     yaw: { axis: 3, center: 0, sign: 1 },
     roll: { axis: 0, center: 0, sign: 1 },
-    pitch: { axis: 1, center: 0, sign: -1 },
+    pitch: { axis: 1, center: 0, sign: 1 },
   },
 };
 
@@ -48,6 +48,10 @@ export const DEFAULT_CONTROLLER_SETTINGS = {
   flightModeAxis: 6, // position channel for stabilized <-> acro mode
   vtolAxis: 7, // position channel for FW (fixed wing) <-> MR (multirotor) on VTOL aircraft
   vtolButton: 4, // button channel for FW/MR (many pads expose the switch as button B4)
+  throttleCenterZero: null, // null = auto: true en mandos estándar (PS4/Xbox), false en RC/custom
+  flightModeButton: 5, // botón alternativo al eje 6 (R1 en mando estándar)
+  angleDownButton: 3, // botón equivalente a L2: baja la inclinación de la cámara
+  angleUpButton: 1, // botón equivalente a R2: sube la inclinación de la cámara
 };
 
 function clonePreset(p) {
@@ -91,6 +95,12 @@ export function buildMapping(settings = {}, gp = null) {
   base.flightModeAxis = s.flightModeAxis;
   base.vtolAxis = s.vtolAxis;
   base.vtolButton = s.vtolButton;
+  base.throttleCenterZero = typeof s.throttleCenterZero === 'boolean'
+    ? s.throttleCenterZero
+    : base.id === 'standard';
+  base.flightModeButton = s.flightModeButton;
+  base.angleDownButton = s.angleDownButton;
+  base.angleUpButton = s.angleUpButton;
   return base;
 }
 
@@ -181,11 +191,28 @@ export function shapeStick(raw, stick, deadzone = DEADZONE, expo = EXPO) {
 export function computeControls(mapping, gp) {
   const axes = (gp && gp.axes) || [];
   const at = (i) => (typeof axes[i] === 'number' && Number.isFinite(axes[i]) ? axes[i] : 0);
+  const rawThrottle = at(mapping.throttle.axis);
+  const t = mapping.throttle;
+  const mid = (t.lowRaw + t.highRaw) / 2;
+  const half = (t.highRaw - t.lowRaw) / 2;
+  const dz = Math.max(0, mapping.deadzone ?? DEADZONE);
+  const centeredRaw = Math.abs(half) > 1e-6 ? (rawThrottle - mid) / half : 0; // +1 hacia highRaw
+  const normCentered = (v) => {
+    const a = Math.abs(v);
+    if (a <= dz) return 0;
+    const scaled = ((a - dz) / (1 - dz)) * Math.sign(v);
+    return Math.max(-1, Math.min(1, scaled));
+  };
+  const moveForward = normCentered(centeredRaw); // -1 abajo/atrás .. +1 arriba/adelante
+  const throttle = mapping.throttleCenterZero
+    ? Math.max(0, moveForward)
+    : normalizeThrottle(rawThrottle, mapping.throttle);
   return {
-    throttle: normalizeThrottle(at(mapping.throttle.axis), mapping.throttle),
+    throttle,
     roll: shapeStick(at(mapping.roll.axis), mapping.roll, mapping.deadzone, mapping.expo),
     pitch: shapeStick(at(mapping.pitch.axis), mapping.pitch, mapping.deadzone, mapping.expo),
     yaw: shapeStick(at(mapping.yaw.axis), mapping.yaw, mapping.deadzone, mapping.expo),
+    moveForward,
   };
 }
 
@@ -244,7 +271,6 @@ export function loadControllerSettings(storage) {
       ...parsed,
       invert: { ...DEFAULT_CONTROLLER_SETTINGS.invert, ...(parsed.invert || {}) },
     };
-    delete loaded.flightModeButton; // legacy setting: flight mode is axis-only
     return loaded;
   } catch {
     return { ...DEFAULT_CONTROLLER_SETTINGS, invert: { ...DEFAULT_CONTROLLER_SETTINGS.invert } };
@@ -279,14 +305,18 @@ export function characterControlsFromPad(controls = {}, mappingId = 'rc') {
   const yaw = clampAxis(c.yaw ?? 0, -1, 1);
   const roll = clampAxis(c.roll ?? 0, -1, 1);
   const pitch = clampAxis(c.pitch ?? 0, -1, 1);
-  const centeredThrottle = mappingId === 'standard';
-  const rawForward = centeredThrottle ? (throttle - 0.5) * 2 : throttle;
+  // El personaje camina con el gas centrado: arriba = adelante, centro = parado, abajo = atrás.
+  // moveForward lo calcula computeControls a partir del eje de gas; si no viene, derivamos de throttle.
+  const forwardRaw = Number.isFinite(c.moveForward)
+    ? clampAxis(c.moveForward, -1, 1)
+    : deadband((throttle - 0.5) * 2);
   const lookYawRaw = deadband(roll);
+  const lookPitchRaw = deadband(pitch);
   return {
-    forward: deadband(rawForward),
+    forward: forwardRaw,
     right: deadband(yaw),
     lookYaw: lookYawRaw === 0 ? 0 : -lookYawRaw, // evita -0 en el centro
-    lookPitch: deadband(pitch),
+    lookPitch: lookPitchRaw === 0 ? 0 : -lookPitchRaw, // el cabeceo de vuelo va invertido; la cámara mantiene arriba = mirar arriba
   };
 }
 
