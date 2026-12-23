@@ -255,16 +255,19 @@ test('characterControlsFromPad: throttle/yaw move, pitch/roll rotate the camera'
   assert.equal(dead.forward, 0);
   assert.equal(dead.right, 0);
 
-  // RC/custom: el personaje usa el gas centrado (arriba adelante, centro parado, abajo atrás).
+  // RC/custom: gas unipolar (bajo = parado, subir = avanzar); no camina hacia atrás.
   const rc = characterControlsFromPad({ throttle: 0.6, yaw: -0.3, pitch: -0.2, roll: -1 }, 'rc');
-  assert.ok(Math.abs(rc.forward - 0.13043478260869565) < 1e-9);
+  assert.ok(Math.abs(rc.forward - 0.5652173913043478) < 1e-9);
   assert.ok(Math.abs(rc.right - -0.2391304347826087) < 1e-9);
   assert.equal(rc.lookYaw, 1);
   assert.ok(Math.abs(rc.lookPitch - 0.13043478260869565) < 1e-9);
 
-  // moveForward calculado por computeControls permite ir hacia atrás con RC.
-  const back = characterControlsFromPad({ moveForward: -0.8, throttle: 0, yaw: 0, pitch: 0, roll: 0 }, 'rc');
-  assert.equal(back.forward, -0.8);
+  // Con RC/custom el retroceso no está disponible.
+  const rcBack = characterControlsFromPad({ moveForward: -0.8, throttle: 0, yaw: 0, pitch: 0, roll: 0 }, 'rc');
+  assert.equal(rcBack.forward, 0);
+  // Con mando estándar (PS4/Xbox) el gas centrado sí permite caminar hacia atrás.
+  const stdBack = characterControlsFromPad({ moveForward: -0.8, throttle: 0.5, yaw: 0, pitch: 0, roll: 0 }, 'standard');
+  assert.equal(stdBack.forward, -0.8);
 });
 
 test('throttle center zero: default on standard, off RC, configurable', () => {
@@ -286,23 +289,42 @@ test('throttle center zero: default on standard, off RC, configurable', () => {
   assert.equal(computeControls(rcYes, gp([0, 0, 0, 0], '')).throttle, 0);
 });
 
-test('button equivalents: R1 mode (5), L1 VTOL (4), B3 angle down (3), B1 angle up (1), configurable', () => {
+test('button equivalents: R1 mode (5), L1 VTOL (4), L2 angle down (6), R2 angle up (7), configurable', () => {
   assert.equal(DEFAULT_CONTROLLER_SETTINGS.flightModeButton, 5);
   assert.equal(DEFAULT_CONTROLLER_SETTINGS.vtolButton, 4);
-  assert.equal(DEFAULT_CONTROLLER_SETTINGS.angleDownButton, 3);
-  assert.equal(DEFAULT_CONTROLLER_SETTINGS.angleUpButton, 1);
+  assert.equal(DEFAULT_CONTROLLER_SETTINGS.angleDownButton, 6);
+  assert.equal(DEFAULT_CONTROLLER_SETTINGS.angleUpButton, 7);
   const std = buildMapping(DEFAULT_CONTROLLER_SETTINGS, gp([0, 0, 0, 0]));
   assert.equal(std.flightModeButton, 5);
   assert.equal(std.vtolButton, 4);
-  assert.equal(std.angleDownButton, 3);
-  assert.equal(std.angleUpButton, 1);
+  assert.equal(std.angleDownButton, 6);
+  assert.equal(std.angleUpButton, 7);
   const custom = buildMapping({
-    mode: 'standard', flightModeButton: 7, vtolButton: -1, angleDownButton: 6, angleUpButton: 7,
+    mode: 'standard', flightModeButton: 7, vtolButton: -1, angleDownButton: 8, angleUpButton: 9,
   }, gp([0, 0, 0, 0]));
   assert.equal(custom.flightModeButton, 7);
   assert.equal(custom.vtolButton, -1);
-  assert.equal(custom.angleDownButton, 6);
-  assert.equal(custom.angleUpButton, 7);
+  assert.equal(custom.angleDownButton, 8);
+  assert.equal(custom.angleUpButton, 9);
+});
+
+test('RC custom pitch is inverted like the gamepad, standard pad pitch untouched', () => {
+  const custom = makeCustomMapping({
+    baseline: [0.02, -0.03, 0.01, 0.0],
+    gasLow: [0.02, -0.03, -1, 0.0],
+    gasHigh: [0.02, -0.03, 1, 0.0],
+    rollAxis: 0, rollSign: 1, pitchAxis: 1, pitchSign: -1, yawAxis: 3, yawSign: 1,
+  });
+  assert.equal(custom.pitch.sign, -1);
+  // Emisora RC no estándar (BETAFPV, mapping ''): el cabeceo se invierte.
+  const rcMap = buildMapping({ mode: 'custom', custom }, gp([0, 0, 0, 0], ''));
+  assert.equal(rcMap.id, 'custom');
+  assert.equal(rcMap.pitch.sign, 1);
+  const rcCtl = computeControls(rcMap, gp([1, -1, 1, -1], ''));
+  assert.ok(rcCtl.pitch < -0.9, 'stick arriba en RC = morro abajo');
+  // Mando estándar (PS4/Xbox): su pitch no se toca.
+  const stdMap = buildMapping({ mode: 'custom', custom }, gp([0, 0, 0, 0], 'standard'));
+  assert.equal(stdMap.pitch.sign, -1);
 });
 
 test('keyboardFlightControls: WASD flies, arrows pitch/roll; ground view uses IJKL for throttle/yaw', () => {

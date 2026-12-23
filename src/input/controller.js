@@ -50,8 +50,8 @@ export const DEFAULT_CONTROLLER_SETTINGS = {
   vtolButton: 4, // button channel for FW/MR (many pads expose the switch as button B4)
   throttleCenterZero: null, // null = auto: true en mandos estándar (PS4/Xbox), false en RC/custom
   flightModeButton: 5, // botón alternativo al eje 6 (R1 en mando estándar)
-  angleDownButton: 3, // botón equivalente a L2: baja la inclinación de la cámara
-  angleUpButton: 1, // botón equivalente a R2: sube la inclinación de la cámara
+  angleDownButton: 6, // botón equivalente a L2 (gatillo izquierdo): baja la inclinación de la cámara
+  angleUpButton: 7, // botón equivalente a R2 (gatillo derecho): sube la inclinación de la cámara
 };
 
 function clonePreset(p) {
@@ -87,6 +87,11 @@ export function buildMapping(settings = {}, gp = null) {
   base.roll.sign *= inv.roll ? -1 : 1;
   base.pitch.sign *= inv.pitch ? -1 : 1;
   base.yaw.sign *= inv.yaw ? -1 : 1;
+  // En emisoras RC no estándar (p. ej. BETAFPV en modo custom) el cabeceo va invertido
+  // igual que en el mando estándar; los mandos estándar (PS4/Xbox) no se tocan.
+  if (base.id === 'custom' && (!gp || gp.mapping !== 'standard')) {
+    base.pitch.sign *= -1;
+  }
   base.deadzone = s.deadzone ?? DEADZONE;
   base.expo = s.expo ?? EXPO;
   base.mode = s.mode;
@@ -305,11 +310,11 @@ export function characterControlsFromPad(controls = {}, mappingId = 'rc') {
   const yaw = clampAxis(c.yaw ?? 0, -1, 1);
   const roll = clampAxis(c.roll ?? 0, -1, 1);
   const pitch = clampAxis(c.pitch ?? 0, -1, 1);
-  // El personaje camina con el gas centrado: arriba = adelante, centro = parado, abajo = atrás.
-  // moveForward lo calcula computeControls a partir del eje de gas; si no viene, derivamos de throttle.
-  const forwardRaw = Number.isFinite(c.moveForward)
-    ? clampAxis(c.moveForward, -1, 1)
-    : deadband((throttle - 0.5) * 2);
+  // Mando estándar (PS4/Xbox): gas centrado (arriba adelante, centro parado, abajo atrás).
+  // Emisora RC/custom: gas unipolar (bajo = parado, subir = avanzar), como antes.
+  const forwardRaw = mappingId === 'standard'
+    ? (Number.isFinite(c.moveForward) ? clampAxis(c.moveForward, -1, 1) : deadband((throttle - 0.5) * 2))
+    : deadband(throttle);
   const lookYawRaw = deadband(roll);
   const lookPitchRaw = deadband(pitch);
   return {
