@@ -200,7 +200,7 @@ export class AudioEngine {
     o.type = type;
     o.frequency.setValueAtTime(freq, t);
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(Math.min(vol * this.volume, 1), t + 0.008);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0001, Math.min(vol * this.volume, 1)), t + 0.008);
     g.gain.exponentialRampToValueAtTime(0.0001, t + duration);
     o.connect(g).connect(this.sfxGain);
     o.start(t);
