@@ -1701,3 +1701,35 @@ fieldset, .check-row { border: 0; margin: 0; padding: 0; }
 .cam-pane .cam-foot { margin-top: 6px; padding-top: 12px; border-top: 1px solid rgba(148, 197, 255, 0.14); }
 .cam-pane .cam-keys { font-size: 10.5px; color: var(--dim); letter-spacing: 0.04em; text-transform: uppercase; font-weight: 700; }
 .cam-pane #cam-reset { padding: 10px 22px; }
+
+/* Botones generales (.btn): mismo efecto que los de Configuración — la caja y el texto
+   se deslizan en diagonal al pasar el ratón y descubren la L de color; al pulsar se cubre. */
+.btn {
+  position: relative; z-index: 0;
+  background: transparent; border: 0; border-radius: 2px; clip-path: none;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+  transition: transform 0.1s ease;
+}
+.btn::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: #16293d; border-radius: 2px;
+}
+.btn::after {
+  content: ""; position: absolute; inset: 0; z-index: -2; pointer-events: none;
+  background:
+    linear-gradient(#22d3ee, #22d3ee) left bottom / 5px 100% no-repeat,
+    linear-gradient(#22d3ee, #22d3ee) left bottom / 100% 5px no-repeat;
+  border-radius: 2px; opacity: 0;
+  transition: opacity 0.1s ease, transform 0.1s ease;
+}
+.btn:hover { background: transparent; transform: translate(4px, -4px); }
+.btn:hover::after { opacity: 1; transform: translate(-4px, 4px); }
+.btn:active { transform: none; }
+.btn:active::after { opacity: 0; transform: none; }
+.btn.primary { color: #221304; text-shadow: none; }
+.btn.primary::before { background: #f98200; }
+.btn.primary:hover { background: transparent; }
+.btn.ghost::before { background: #16293d; }
+.btn.ghost:hover { background: transparent; }
+.btn:disabled:hover { transform: none; }
+.btn:disabled:hover::after { opacity: 0; }

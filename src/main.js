@@ -195,8 +195,7 @@ const notice = (message, type = 'info') => {
 
 const onCameraChange = () => {
   updatePauseSub();
-  camPanel.syncValues();
-  camSettingsPanel.syncValues();
+  refreshCamPanels();
 };
 // Panel flotante en juego (minimizable) y pestaña Cámara dentro de Configuración.
 const camPanel = new CameraPanel(rig, { root: $('#camera-panel'), collapsible: true, onChange: onCameraChange });
