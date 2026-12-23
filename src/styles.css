@@ -760,6 +760,22 @@ input[type="range"]::-moz-range-thumb {
 .settings-tab:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
 .settings-body { display: flex; flex-direction: column; gap: 10px; padding: 16px 20px 6px; min-height: 288px; }
 .settings-pane { display: flex; flex-direction: column; gap: 8px; }
+.settings-section {
+  display: flex; align-items: center; gap: 10px;
+  margin: 8px 0 2px;
+  font: 900 11px/1 var(--font); font-style: italic; text-transform: uppercase; letter-spacing: 0.16em;
+  color: var(--cyan);
+}
+.settings-section::before {
+  content: ""; width: 10px; height: 10px; flex: none;
+  background: var(--cyan);
+  clip-path: polygon(0 0, 100% 0, 70% 100%, 0 100%);
+}
+.settings-section::after {
+  content: ""; flex: 1; height: 1px;
+  background: linear-gradient(90deg, rgba(34, 211, 238, 0.45), transparent);
+}
+.settings-section:first-child { margin-top: 0; }
 .settings-row {
   display: flex; align-items: center; gap: 14px;
   padding: 9px 12px; border: 1px solid rgba(34, 211, 238, 0.18);
