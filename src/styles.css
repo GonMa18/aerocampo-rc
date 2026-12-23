@@ -857,7 +857,7 @@ input.settings-range[type="range"]:focus-visible { outline: 2px solid rgba(34, 2
 .settings-btn.ghost:hover { color: #fff; background: rgba(236, 248, 255, 0.95); }
 .settings-btn.primary {
   color: #221304;
-  background: #f7941d;
+  background: #f98200;
   /* Borde algo más claro y esquinas redondeadas muy sutiles. */
   border: 1.5px solid #ffc46b;
   border-radius: 5px;
@@ -865,7 +865,7 @@ input.settings-range[type="range"]:focus-visible { outline: 2px solid rgba(34, 2
   transform: skewX(-18deg);
 }
 .settings-btn.primary .btn-label { display: inline-block; transform: skewX(18deg); }
-.settings-btn.primary:hover { background: #fdae45; border-color: #ffd9a0; transform: skewX(-18deg) translateX(2px); }
+.settings-btn.primary:hover { background: #ffa333; border-color: #ffd9a0; transform: skewX(-18deg) translateX(2px); }
 .settings-btn:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
 
 /* Scrollbars */
