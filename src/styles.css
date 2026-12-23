@@ -854,10 +854,10 @@ input.settings-range[type="range"]:focus-visible { outline: 2px solid rgba(34, 2
   border: 1.5px solid #ffc46b;
   border-radius: 5px;
   clip-path: none;
-  transform: skewX(-8deg);
+  transform: skewX(-18deg);
 }
-.settings-btn.primary .btn-label { display: inline-block; transform: skewX(8deg); }
-.settings-btn.primary:hover { background: #fdae45; border-color: #ffd9a0; transform: skewX(-8deg) translateX(2px); }
+.settings-btn.primary .btn-label { display: inline-block; transform: skewX(18deg); }
+.settings-btn.primary:hover { background: #fdae45; border-color: #ffd9a0; transform: skewX(-18deg) translateX(2px); }
 .settings-btn:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
 
 /* Scrollbars */
