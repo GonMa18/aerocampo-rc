@@ -874,7 +874,7 @@ input.settings-range[type="range"]:focus-visible { outline: 2px solid rgba(34, 2
 /* Estilo «Volver» de la referencia: caja oscura redondeada con esquinas cian. */
 .settings-btn.ghost, .settings-btn.reset {
   color: #eef7ff;
-  background: linear-gradient(180deg, #12283f, #0a1828);
+  background: #0e2033;
   border: 1px solid rgba(170, 205, 235, 0.5);
   border-radius: 4px;
   clip-path: none;
@@ -884,20 +884,20 @@ input.settings-range[type="range"]:focus-visible { outline: 2px solid rgba(34, 2
 .settings-btn.ghost .btn-label, .settings-btn.reset .btn-label { display: inline-block; transform: skewX(18deg); }
 .settings-btn.ghost::before, .settings-btn.reset::before {
   content: ""; position: absolute; top: -1px; left: -1px; z-index: 1; pointer-events: none;
-  width: 16px; height: 16px;
+  width: 28px; height: 13px;
   border-top: 3px solid #22d3ee; border-left: 3px solid #22d3ee;
   border-top-left-radius: 4px;
 }
 .settings-btn.ghost::after, .settings-btn.reset::after {
   content: ""; position: absolute; right: -1px; bottom: -1px; z-index: 1; pointer-events: none;
-  width: 16px; height: 16px;
+  width: 28px; height: 13px;
   border-bottom: 3px solid #22d3ee; border-right: 3px solid #22d3ee;
   border-bottom-right-radius: 4px;
 }
 .settings-btn.ghost:hover, .settings-btn.reset:hover {
   color: #fff;
   border-color: rgba(34, 211, 238, 0.85);
-  background: linear-gradient(180deg, #17334f, #0d2033);
+  background: #132a42;
 }
 .settings-btn.primary {
   color: #221304;
