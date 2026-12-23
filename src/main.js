@@ -1024,7 +1024,7 @@ function updateFlight(dt) {
   const dFov = axisDeltaFromRest(cameraAxis);
   if (dFov !== null && Math.abs(dFov) > deadzone) {
     const norm = Math.min(1, (Math.abs(dFov) - deadzone) / (1 - deadzone));
-    adjustFovBy(Math.sign(dFov) * norm * 20 * dt); // abajo/+ = más FOV, arriba/- = menos FOV (lento)
+    adjustFovBy(-Math.sign(dFov) * norm * 20 * dt); // arriba/- = más FOV, abajo/+ = menos FOV (lento)
   }
 
   // Eje 5: inclinación/ángulo cámara RC. Centrado = no toca.
