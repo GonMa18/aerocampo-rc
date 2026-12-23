@@ -1283,9 +1283,8 @@ ui.settingsApply?.addEventListener('click', () => {
   Object.assign(general, generalDraft);
   saveGeneral(storage, general);
   saveVolumePref(audio.volume);
-  generalSnapshot = null;
+  generalSnapshot = { ...general, volume: audio.volume };
   audio.confirm();
-  closeModal();
 });
 ui.settingsCancel?.addEventListener('click', () => {
   audio.click();
