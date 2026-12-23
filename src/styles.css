@@ -743,33 +743,27 @@ input[type="range"]::-moz-range-thumb {
 .modal-settings .modal-close:hover::before { transform: translate(4px, -4px); }
 .modal-settings .modal-close:hover .modal-close-x { transform: skewX(8deg) translate(4px, -4px); }
 .settings-tabs { display: flex; gap: 4px; padding: 14px 20px 0; }
-/* Pestañas con el estilo de los botones del pie, sin efectos de hover ni pulsado. */
+/* Pestañas: rectángulos redondeados con icono; la activa naranja con línea luminosa abajo. */
 .settings-tab {
-  position: relative; z-index: 0;
-  padding: 9px 24px; border-radius: 4px; cursor: pointer;
-  border: 1.5px solid rgba(200, 226, 246, 0.45);
-  background: rgba(255, 255, 255, 0.1);
-  color: #eef7ff;
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 9px 18px; border-radius: 5px; cursor: pointer;
+  border: 1px solid rgba(148, 197, 255, 0.45);
+  background: #16293d;
+  color: #d8e9fb;
   font: 900 12px/1 var(--font); font-style: italic; text-transform: uppercase; letter-spacing: 0.08em;
-  transform: skewX(-18deg);
 }
-.settings-tab > .btn-label { display: inline-block; transform: skewX(18deg); }
-.settings-tab::before {
-  content: ""; position: absolute; top: 0; left: 0; z-index: 1; pointer-events: none;
-  width: 15px; height: 13px;
-  border-top: 4px solid #22d3ee; border-left: 4px solid #22d3ee;
-  border-top-left-radius: 4px;
-}
-.settings-tab::after {
-  content: ""; position: absolute; right: 0; bottom: 0; z-index: 1; pointer-events: none;
-  width: 15px; height: 13px;
-  border-bottom: 4px solid #22d3ee; border-right: 4px solid #22d3ee;
-  border-bottom-right-radius: 4px;
-}
+.settings-tab .tab-icon { width: 15px; height: 15px; flex: none; }
 .settings-tab.active {
-  background: #f98200; border-color: #ffc46b; border-radius: 5px; color: #221304;
+  position: relative;
+  background: linear-gradient(180deg, #ff9d2e, #f47b00);
+  border-color: #ffb95e; color: #221304;
 }
-.settings-tab.active::before, .settings-tab.active::after { display: none; }
+.settings-tab.active::after {
+  content: ""; position: absolute; left: 8px; right: 8px; bottom: 3px; height: 2px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), #fff 30%, #fff 70%, rgba(255, 255, 255, 0));
+  border-radius: 2px; opacity: 0.9;
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.8);
+}
 .settings-tab:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
 .settings-body { display: flex; flex-direction: column; gap: 10px; padding: 16px 20px 6px; min-height: 288px; }
 .settings-pane { display: flex; flex-direction: column; gap: 8px; }
