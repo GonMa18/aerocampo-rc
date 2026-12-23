@@ -69,6 +69,7 @@
           <h1>Aerocampo <em>RC</em></h1>
           <nav class="splash-menu" aria-label="Menú de inicio">
             <button id="btn-enter" class="menu-item primary"><span class="menu-label">Entrar al campo</span></button>
+            <button id="btn-settings" class="menu-item">Configuración</button>
           </nav>
         </div>
         <div class="splash-foot">
@@ -493,6 +494,31 @@
               <div class="help-row"><span>Aterrizaje</span><span class="keys">Reduce gas y toca la pista 36/18 con las alas niveladas y poca caída</span></div>
               <div class="help-row"><span>Circuito FPV</span><span class="keys">7 puertas junto a la plataforma; pasa por ellas para practicar</span></div>
             </div>
+          </div>
+        </section>
+
+        <!-- SETTINGS -->
+        <section class="modal modal-settings hidden" data-modal="settings" role="dialog" aria-modal="true" aria-label="Configuración">
+          <header class="modal-head">
+            <div>
+              <span class="eyebrow">Ajustes</span>
+              <h2>Configuración</h2>
+            </div>
+            <button class="modal-close" data-close title="Cerrar (Esc)" aria-label="Cerrar">✕</button>
+          </header>
+          <div class="settings-body">
+            <button type="button" class="settings-item" data-settings="controller">
+              <span class="settings-name">Mando y emisora</span>
+              <span class="settings-sub">Ejes, botones y calibración</span>
+            </button>
+            <button type="button" class="settings-item" data-settings="keyboard">
+              <span class="settings-name">Teclado</span>
+              <span class="settings-sub">Reasignar teclas</span>
+            </button>
+            <button type="button" class="settings-item" data-settings="sound">
+              <span class="settings-name">Sonido</span>
+              <span class="settings-sub" id="settings-sound-sub">Activar o silenciar</span>
+            </button>
           </div>
         </section>
 
