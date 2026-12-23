@@ -912,7 +912,7 @@ input.settings-range[type="range"]:focus-visible { outline: 2px solid rgba(34, 2
 }
 .settings-btn.primary .btn-label { display: inline-block; transform: skewX(18deg); }
 .settings-btn.primary:hover { background: #ffa333; border-color: #ffd9a0; transform: skewX(-18deg) translateX(2px); }
-.settings-btn.primary:active { background: #e07400; transform: skewX(-18deg) translateX(2px) scale(0.96); }
+.settings-btn.primary:active { transform: skewX(-18deg) translateX(2px) scale(0.96); }
 .settings-btn.primary.applied { animation: apply-flash 0.22s ease; }
 @keyframes apply-flash {
   0% { transform: skewX(-18deg) scale(1); }
