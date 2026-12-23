@@ -193,11 +193,22 @@ const notice = (message, type = 'info') => {
   toasts.show(message, { type, duration: 2800 });
 };
 
-const camPanel = new CameraPanel(rig, {
-  onChange: () => {
-    updatePauseSub();
-  },
-});
+const onCameraChange = () => {
+  updatePauseSub();
+  camPanel.syncValues();
+  camSettingsPanel.syncValues();
+};
+// Panel flotante en juego (minimizable) y pestaña Cámara dentro de Configuración.
+const camPanel = new CameraPanel(rig, { root: $('#camera-panel'), collapsible: true, onChange: onCameraChange });
+const camSettingsPanel = new CameraPanel(rig, { root: $('[data-pane="camera"]'), onChange: onCameraChange });
+const refreshCamPanels = () => {
+  camPanel.refresh();
+  camSettingsPanel.refresh();
+};
+const syncCamPanels = () => {
+  camPanel.syncValues();
+  camSettingsPanel.syncValues();
+};
 
 const hangar = new Hangar({
   getActiveId: () => def?.id,
@@ -325,7 +336,7 @@ function selectAircraft(id) {
   resetAircraft({ silent: true });
   if (mode === 'flight') {
     syncModelToPhysics();
-    camPanel.refresh();
+    refreshCamPanels();
   }
   updatePauseSub();
   updatePills();
@@ -560,7 +571,7 @@ function selectSettingsTab(tabName) {
   else controllerPanel.close();
   if (tab === 'keyboard') keyboardPanel.open();
   else keyboardPanel.close();
-  if (tab === 'camera') camPanel.refresh();
+  if (tab === 'camera') camSettingsPanel.refresh();
 }
 
 function openModal(name) {
@@ -622,7 +633,7 @@ function enterField() {
   audio.stopMusic();
   audio.click();
   applyModeUI();
-  camPanel.refresh();
+  refreshCamPanels();
   updatePills();
   toasts.show('Bienvenido a Aerocampo RC · Camina con WASD y pulsa E para volar', {
     type: 'info',
@@ -647,7 +658,7 @@ function goHome() {
   rig.setMode('intro');
   rig.snap();
   applyModeUI();
-  camPanel.refresh();
+  refreshCamPanels();
   updatePills();
   audio.startMusic();
   audio.click();
@@ -710,7 +721,7 @@ function startFlight() {
   applyModeUI();
   rig.snap();
   syncModelToPhysics();
-  camPanel.refresh();
+  refreshCamPanels();
   updatePills();
   audio.confirm();
   const cam = CAMERA_MODES[rig.activeFlightMode]?.label || '';
@@ -736,7 +747,7 @@ function exitFlight() {
   hud.hideCrash();
   applyDisplayPose();
   applyModeUI();
-  camPanel.refresh();
+  refreshCamPanels();
   updatePills();
   audio.click();
   toasts.show('De vuelta a pie. La aeronave queda aparcada.', {
@@ -778,7 +789,7 @@ function handleCrash() {
 function cycleCamera() {
   const next = rig.cycleFlightMode();
   rig.snap();
-  camPanel.refresh();
+  refreshCamPanels();
   updatePauseSub();
   audio.click();
   const meta = CAMERA_MODES[next];
@@ -787,7 +798,7 @@ function cycleCamera() {
 
 function cycleWalkCamera() {
   const next = rig.cycleWalkMode();
-  camPanel.refresh();
+  refreshCamPanels();
   audio.click();
   const meta = CAMERA_MODES[next];
   toasts.show(`Cámara a pie: ${meta.label}`, { type: 'info', icon: meta.icon, duration: 1700 });
@@ -797,7 +808,7 @@ function groundStationKey() {
   if (rig.activeFlightMode !== 'ground') {
     rig.setFlightMode('ground');
     rig.snap();
-    camPanel.refresh();
+    refreshCamPanels();
     updatePauseSub();
     audio.click();
     toasts.show('Cámara desde el suelo: sigue la cabeza del piloto · WASD para moverte', {
@@ -808,7 +819,7 @@ function groundStationKey() {
   } else {
     rig.setFlightMode('chase');
     rig.snap();
-    camPanel.refresh();
+    refreshCamPanels();
     updatePauseSub();
     audio.click();
     const meta = CAMERA_MODES.chase;
@@ -861,12 +872,12 @@ function toggleFlightMode(force = null) {
 
 function adjustFovBy(delta) {
   rig.adjustFov(delta);
-  camPanel.syncValues();
+  syncCamPanels();
 }
 
 function adjustAngleBy(delta) {
   rig.adjustAngle(delta);
-  camPanel.syncValues();
+  syncCamPanels();
 }
 
 function heldFire(id, edge, down, dt, fire) {
@@ -1353,7 +1364,7 @@ ui.settingsReset?.addEventListener('click', () => {
     return;
   }
   if (settingsTab === 'camera') {
-    $('#cam-reset')?.click();
+    $('[data-pane="camera"] [data-cam="reset"]')?.click();
     return;
   }
   if (settingsTab === 'controls') {

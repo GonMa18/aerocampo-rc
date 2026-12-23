@@ -1,25 +1,33 @@
-import { $, $$, setRange, paintRange } from './dom.js';
+import { setRange, paintRange } from './dom.js';
 import { CAMERA_MODES } from '../game/CameraRig.js';
 
-/** Panel de cámara: pestañas de modo + sliders de FOV y ángulo. */
+/**
+ * Panel de cámara: pestañas de modo + sliders de FOV y ángulo.
+ * Se instancia dos veces sobre el mismo rig: el panel flotante en juego (minimizable)
+ * y la pestaña Cámara dentro de Configuración.
+ */
 export class CameraPanel {
-  constructor(rig, { onChange } = {}) {
+  constructor(rig, { onChange, root = document, collapsible = false } = {}) {
     this.rig = rig;
     this.onChange = onChange || (() => {});
-    this.tabsEl = $('#cam-tabs');
-    this.hintEl = $('#cam-hint');
-    this.fovLabelEl = $('#cam-fov-label');
-    this.fovEl = $('#cam-fov');
-    this.fovVal = $('#cam-fov-val');
-    this.angleLabel = $('#cam-angle-label');
-    this.angleEl = $('#cam-angle');
-    this.angleVal = $('#cam-angle-val');
-    this.keysEl = $('#cam-keys');
+    this.root = root;
+    this.collapsible = collapsible;
+    const q = (name) => root.querySelector(`[data-cam="${name}"]`);
+    this.tabsEl = q('tabs');
+    this.hintEl = q('hint');
+    this.fovLabelEl = q('fovLabel');
+    this.fovEl = q('fov');
+    this.fovVal = q('fovVal');
+    this.angleLabel = q('angleLabel');
+    this.angleEl = q('angle');
+    this.angleVal = q('angleVal');
+    this.keysEl = q('keys');
+    this.resetEl = q('reset');
 
     this.tabsEl.addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-cam]');
+      const btn = e.target.closest('[data-cam-mode]');
       if (!btn) return;
-      const key = btn.dataset.cam;
+      const key = btn.dataset.camMode;
       if (this.rig.mode === 'flight') {
         if (this.rig.activeFlightMode === key) return;
         this.rig.setFlightMode(key);
@@ -29,32 +37,42 @@ export class CameraPanel {
       } else {
         return;
       }
-      this.refresh();
       this.onChange();
     });
 
     this.fovEl.addEventListener('input', () => {
       this.rig.setFov(Number(this.fovEl.value));
-      this._paint();
       this.onChange();
     });
     this.angleEl.addEventListener('input', () => {
       this.rig.setAngle(Number(this.angleEl.value));
-      this._paint();
       this.onChange();
     });
     this.fovEl.addEventListener('change', () => this.fovEl.blur());
     this.angleEl.addEventListener('change', () => this.angleEl.blur());
 
-    $('#cam-reset').addEventListener('click', () => {
+    this.resetEl?.addEventListener('click', () => {
       this.rig.resetCurrent();
-      this.syncValues();
       this.onChange();
     });
+
+    if (collapsible) {
+      this.panel = typeof root === 'string' ? document.querySelector(root) : root;
+      this.body = this.panel?.querySelector('#cam-body');
+      this.collapseBtn = this.panel?.querySelector('#cam-collapse');
+      this.collapseBtn?.addEventListener('click', () => {
+        const collapsed = this.panel.classList.toggle('collapsed');
+        this.body?.classList.toggle('hidden', collapsed);
+        this.collapseBtn.textContent = collapsed ? '+' : '–';
+        this.collapseBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+      });
+    }
   }
 
-  /** La cámara vive ahora en una pestaña de Configuración; su visibilidad la controla el modal. */
-  show() {}
+  /** Muestra u oculta el panel flotante (la pestaña de Configuración la controla el modal). */
+  show(on) {
+    if (this.panel) this.panel.classList.toggle('hidden', !on);
+  }
 
   refresh() {
     const rig = this.rig;
@@ -65,16 +83,16 @@ export class CameraPanel {
       .map((key) => {
         const meta = CAMERA_MODES[key];
         const sel = key === active;
-        return `<button class="cam-tab${sel ? ' active' : ''}" data-cam="${key}" role="tab" aria-selected="${sel}" title="${meta.label}">
+        return `<button type="button" class="cam-tab${sel ? ' active' : ''}" data-cam-mode="${key}" role="tab" aria-selected="${sel}" title="${meta.label}">
           <span class="cam-tab-ico">${meta.icon}</span><span>${meta.label}</span>
         </button>`;
       })
       .join('');
 
     const meta = rig.activeMeta;
-    this.hintEl.textContent = meta.hint || '';
+    if (this.hintEl) this.hintEl.textContent = meta.hint || '';
     if (this.fovLabelEl) this.fovLabelEl.textContent = meta.fov.label || 'Campo visual (FOV)';
-    this.angleLabel.textContent = meta.angle.label;
+    if (this.angleLabel) this.angleLabel.textContent = meta.angle.label;
     this.fovEl.min = String(meta.fov.min);
     this.fovEl.max = String(meta.fov.max);
     this.fovEl.step = String(meta.fov.step || 1);
@@ -93,7 +111,7 @@ export class CameraPanel {
           ? 'Arrastra: mirar · flechas · C cambia'
           : 'Arrastra: orbitar · flechas · C cambia';
     }
-    this.keysEl.textContent = keysText;
+    if (this.keysEl) this.keysEl.textContent = keysText;
 
     this.syncValues();
   }
@@ -101,19 +119,18 @@ export class CameraPanel {
   syncValues() {
     const s = this.rig.getCurrentSettings();
     const meta = this.rig.activeMeta;
-    // Pequeño redondeo para que el pulgar nunca exceda el rango.
     const fov = Math.min(meta.fov.max, Math.max(meta.fov.min, s.fov));
     const angle = Math.min(meta.angle.max, Math.max(meta.angle.min, s.angle));
     setRange(this.fovEl, fov);
     setRange(this.angleEl, angle);
-    this.fovVal.textContent = `${Math.round(fov)}°`;
-    this.angleVal.textContent = `${Math.round(angle)}°`;
+    if (this.fovVal) this.fovVal.textContent = `${Math.round(fov)}°`;
+    if (this.angleVal) this.angleVal.textContent = `${Math.round(angle)}°`;
   }
 
   _paint() {
     paintRange(this.fovEl);
     paintRange(this.angleEl);
-    this.fovVal.textContent = `${Math.round(Number(this.fovEl.value))}°`;
-    this.angleVal.textContent = `${Math.round(Number(this.angleEl.value))}°`;
+    if (this.fovVal) this.fovVal.textContent = `${Math.round(Number(this.fovEl.value))}°`;
+    if (this.angleVal) this.angleVal.textContent = `${Math.round(Number(this.angleEl.value))}°`;
   }
 }
