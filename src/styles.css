@@ -710,9 +710,9 @@ input[type="range"]::-moz-range-thumb {
 }
 /* Cruz de cerrar de la referencia: cuadrado oscuro inclinado con doble borde en L naranja. */
 .modal-settings .modal-close {
-  position: relative; z-index: 0; overflow: hidden;
+  position: relative; z-index: 0;
   display: grid; place-items: center;
-  width: 46px; height: 42px; padding: 0 0 4px 4px;
+  width: 46px; height: 42px; padding: 0;
   border: 0; border-radius: 0; background: transparent;
   color: #eaf4ff; font-size: 19px; font-weight: 900; line-height: 1;
   transform: skewX(-8deg);
@@ -722,24 +722,26 @@ input[type="range"]::-moz-range-thumb {
   display: inline-block; transform: skewX(8deg);
   transition: transform 0.15s ease;
 }
-/* Fondo naranja que solo se muestra al pasar el ratón. */
+/* L naranja fina abajo a la izquierda: solo se muestra al pasar el ratón. */
 .modal-settings .modal-close::after {
   content: ""; position: absolute; inset: 0; z-index: -2;
-  background: #f7941d;
+  background:
+    linear-gradient(#f7941d, #f7941d) left bottom / 2.5px 100% no-repeat,
+    linear-gradient(#f7941d, #f7941d) left bottom / 100% 2.5px no-repeat;
   border-radius: 2px;
   opacity: 0; transition: opacity 0.15s ease;
 }
-/* Cuadrado oscuro encima: al hacer hover se desliza en diagonal y deja ver el naranja abajo a la izquierda. */
+/* Cuadrado oscuro con borde claro: al hacer hover se desliza entero un poco en diagonal. */
 .modal-settings .modal-close::before {
-  content: ""; position: absolute; top: 0; right: 0; bottom: 4px; left: 4px; z-index: -1;
+  content: ""; position: absolute; inset: 0; z-index: -1;
   background: #16293d;
   border: 1px solid rgba(190, 225, 245, 0.5);
   border-radius: 2px;
   transition: transform 0.15s ease;
 }
 .modal-settings .modal-close:hover::after { opacity: 1; }
-.modal-settings .modal-close:hover::before { transform: translate(2px, -2px); }
-.modal-settings .modal-close:hover .modal-close-x { transform: skewX(8deg) translate(2px, -2px); }
+.modal-settings .modal-close:hover::before { transform: translate(1.5px, -1.5px); }
+.modal-settings .modal-close:hover .modal-close-x { transform: skewX(8deg) translate(1.5px, -1.5px); }
 .settings-tabs { display: flex; gap: 4px; padding: 14px 20px 0; }
 .settings-tab {
   padding: 7px 18px; border: 1px solid rgba(34, 211, 238, 0.35);
