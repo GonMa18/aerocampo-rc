@@ -12,7 +12,7 @@ export const RESOLUTION_PRESETS = [
 ];
 
 export const GENERAL_DEFAULTS = Object.freeze({
-  brightness: 1.02, // exposición del tone mapping
+  brightness: 1, // exposición del tone mapping
   music: 0.7, // volumen del canal de música
   effects: 1, // volumen del canal de efectos
   resolution: 'normal', // id de RESOLUTION_PRESETS
