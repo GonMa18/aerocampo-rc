@@ -495,7 +495,7 @@ function flashApplied() {
   void btn.offsetWidth; // reinicia la animación si se pulsa varias veces
   btn.classList.add('applied');
   clearTimeout(appliedTimer);
-  appliedTimer = setTimeout(() => btn.classList.remove('applied'), 400);
+  appliedTimer = setTimeout(() => btn.classList.remove('applied'), 180);
 }
 
 const pct = (v) => `${Math.round(v * 100)}%`;
