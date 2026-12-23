@@ -105,7 +105,7 @@ export class AnalogFX {
         big: false,
       });
     } else if (kind === 'big') {
-      const bh = 6 + rand() * rand() * (40 + 110 * level);
+      const bh = 4 + rand() * rand() * (24 + 56 * level);
       this.bands.push({
         y: rand() * (h - bh),
         h: bh,
@@ -182,28 +182,29 @@ export class AnalogFX {
     }
 
     // 2) Generar bandas de rotura / pérdida de señal
-    this.tearAcc += dt * (3 + 18 * s);
+    // Líneas finas de desgarro: muchas y repartidas por toda la imagen (no bloques aislados)
+    this.tearAcc += dt * (2 + 9 * s);
     while (this.tearAcc > 1) {
       this.tearAcc -= 1;
       this._spawnBand(h, s, rb, 'thin');
     }
-    this.bigAcc += dt * (0.5 + 2.6 * s);
+    // Bandas algo más anchas: pocas y suaves para no parecer recuadros que aparecen
+    this.bigAcc += dt * (0.12 + 0.75 * s);
     while (this.bigAcc > 1) {
       this.bigAcc -= 1;
       this._spawnBand(h, s, rb, 'big');
     }
     // Pérdida total momentánea (pantalla de nieve) cuando la señal es mala
-    if (this.dropout <= 0 && rand() < dt * (0.025 + 0.32 * s * (0.5 + rb))) {
+    if (this.dropout <= 0 && rand() < dt * (0.015 + 0.16 * s * (0.5 + rb))) {
       this.dropout = 0.05 + rand() * 0.12;
-      this.dropoutAlpha = 0.55 + rand() * 0.35;
-      this._spawnBand(h, s, rb, 'full');
+      this.dropoutAlpha = 0.5 + rand() * 0.35;
     }
     if (this.dropout > 0) this.dropout -= dt;
-    // Roturas verticales aleatorias (columnas de imagen desplazadas/desgarradas)
-    this.vtearAcc += dt * (0.6 + 3.2 * s);
+    // Desgarros verticales finos y dispersos
+    this.vtearAcc += dt * (0.2 + 1.2 * s);
     while (this.vtearAcc > 1) {
       this.vtearAcc -= 1;
-      const vw = 6 + rand() * rand() * (50 + 90 * s);
+      const vw = 1 + rand() * rand() * (10 + 26 * s);
       const vh = h * (0.2 + rand() * 0.8);
       this.vtears.push({
         x: rand() * Math.max(1, w - vw),
@@ -218,7 +219,7 @@ export class AnalogFX {
       });
     }
     // Manchas de señal lavada / velada (zonas descoloridas o teñidas)
-    this.smudgeAcc += dt * (0.45 + 2.2 * s);
+    this.smudgeAcc += dt * (0.15 + 0.8 * s);
     while (this.smudgeAcc > 1) {
       this.smudgeAcc -= 1;
       this.smudges.push({
@@ -361,11 +362,12 @@ export class AnalogFX {
       const gdy = (rand() * 2 - 1) * (2 + 4 * s);
       ctx.drawImage(src, gdx, gdy, w, h);
       ctx.restore();
-      this._fillNoise(ctx, 0, 0, w, h, 0.03 + 0.11 * s);
+      // Grano general en toda la imagen (más señal degradada = más ruido mezclado en la escena)
+      this._fillNoise(ctx, 0, 0, w, h, 0.05 + 0.26 * s);
     }
 
     // 3e) Confeti de ruido ("sal y pimienta") y motas cromáticas por toda la imagen
-    const speckCount = Math.floor(20 + 150 * s + 90 * rb * (0.4 + 0.6 * s));
+    const speckCount = Math.floor(30 + 280 * s + 180 * rb * (0.4 + 0.6 * s));
     for (let i = 0; i < speckCount; i++) {
       const px = rand() * w;
       const py = rand() * h;
@@ -381,9 +383,18 @@ export class AnalogFX {
       }
       ctx.fillRect(px, py, pw, ph);
     }
+    // Líneas horizontales finas de interferencia repartidas por todo el alto (aspecto general de señal)
+    const scanCount = Math.floor(2 + 16 * s);
+    for (let i = 0; i < scanCount; i++) {
+      ctx.globalAlpha = 0.06 + 0.2 * s * (0.4 + rand() * 0.6);
+      ctx.fillStyle = rand() < 0.6 ? '#dfeeff' : '#000';
+      const ly = rand() * h;
+      ctx.fillRect(rand() * w * 0.25, ly, w * (0.4 + rand() * 0.6), rand() < 0.3 ? 2 : 1);
+    }
+    ctx.globalAlpha = 1;
     // Pequeños trazos horizontales cromáticos desperdigados (chroma noise)
     if (rb > 0.03) {
-      const dashCount = Math.floor((2 + 10 * rb * (0.4 + 0.6 * s)) * (1 + rand()));
+      const dashCount = Math.floor(3 + 16 * rb * (0.4 + 0.6 * s));
       ctx.save();
       ctx.globalCompositeOperation = 'screen';
       for (let i = 0; i < dashCount; i++) {
