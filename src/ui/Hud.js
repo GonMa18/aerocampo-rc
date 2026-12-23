@@ -535,11 +535,16 @@ export class Hud {
   /* ------------------------------ Update -------------------------------- */
 
   update(state) {
-    const { tele, flightMode, fpvAnalog = false, analogStatic = 0.5, stationLabel, flightTime, battery, pilot, time = 0 } = state;
+    const { tele, flightMode, fpvAnalog = false, analogStatic = 0.5, analogRainbow = 0.35, stationLabel, flightTime, battery, pilot, time = 0 } = state;
     const staticLevel = Math.max(0, Math.min(1, analogStatic));
     if (this._last.static !== staticLevel) {
       this._last.static = staticLevel;
       this.hud.style.setProperty('--analog-static', String(staticLevel));
+    }
+    const rainbowLevel = Math.max(0, Math.min(1, analogRainbow));
+    if (this._last.rainbow !== rainbowLevel) {
+      this._last.rainbow = rainbowLevel;
+      this.hud.style.setProperty('--analog-rainbow', String(rainbowLevel));
     }
     const crashed = !!tele.crashed;
     const isAnalog = flightMode === 'fpv' && !!fpvAnalog && !crashed;

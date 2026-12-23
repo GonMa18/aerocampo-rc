@@ -136,6 +136,8 @@ export class CameraRig {
       fpvAnalog: false,
       // Nivel de nieve/estática de la señal analógica (0..1).
       fpvStatic: 0.5,
+      // Nivel del efecto arcoíris / distorsión cromática de la señal analógica (0..1).
+      fpvRainbow: 0.35,
     };
   }
 
@@ -155,6 +157,7 @@ export class CameraRig {
       d.walkMode = ['walk', 'person', 'free'].includes(parsed.walkMode) ? parsed.walkMode : 'walk';
       d.fpvAnalog = parsed.fpvAnalog === true;
       d.fpvStatic = Number.isFinite(parsed.fpvStatic) ? clamp(parsed.fpvStatic, 0, 1) : 0.5;
+      d.fpvRainbow = Number.isFinite(parsed.fpvRainbow) ? clamp(parsed.fpvRainbow, 0, 1) : 0.35;
       this.settings = d;
     } catch { /* keep defaults */ }
   }
@@ -314,6 +317,16 @@ export class CameraRig {
     const next = clamp(Number.isFinite(Number(v)) ? Number(v) : 0.5, 0, 1);
     if (this.settings.fpvStatic === next) return;
     this.settings.fpvStatic = next;
+    this.save();
+  }
+  get fpvRainbow() {
+    const v = Number(this.settings.fpvRainbow);
+    return Number.isFinite(v) ? clamp(v, 0, 1) : 0.35;
+  }
+  setFpvRainbow(v) {
+    const next = clamp(Number.isFinite(Number(v)) ? Number(v) : 0.35, 0, 1);
+    if (this.settings.fpvRainbow === next) return;
+    this.settings.fpvRainbow = next;
     this.save();
   }
 

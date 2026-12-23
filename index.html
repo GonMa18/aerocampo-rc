@@ -128,6 +128,10 @@
             <div class="cam-signal-slider-head"><span>Nieve</span><output data-cam="staticVal">50%</output></div>
             <input type="range" data-cam="static" class="settings-range" min="0" max="100" step="1" value="50" aria-label="Nivel de nieve" />
           </div>
+          <div class="cam-signal-slider hidden" data-cam="rainbowRow">
+            <div class="cam-signal-slider-head"><span>Arcoíris</span><output data-cam="rainbowVal">35%</output></div>
+            <input type="range" data-cam="rainbow" class="settings-range" min="0" max="100" step="1" value="35" aria-label="Nivel de arcoíris" />
+          </div>
           <div class="slider-row">
             <label for="cam-fov"><span data-cam="fovLabel">Campo visual (FOV)</span> <output data-cam="fovVal">62°</output></label>
             <input type="range" id="cam-fov" data-cam="fov" min="35" max="110" step="1" value="62" />
@@ -161,6 +165,7 @@
           <div class="fpv-scan"></div>
           <div class="analog-fx" aria-hidden="true">
             <i class="analog-noise"></i>
+            <i class="analog-rainbow"></i>
             <i class="analog-roll"></i>
             <i class="analog-glitch"></i>
           </div>
@@ -571,6 +576,10 @@
           <div class="cam-signal-slider hidden" data-cam="staticRow">
             <div class="cam-signal-slider-head"><span>Nieve</span><output data-cam="staticVal">50%</output></div>
             <input type="range" data-cam="static" class="settings-range" min="0" max="100" step="1" value="50" aria-label="Nivel de nieve" />
+          </div>
+          <div class="cam-signal-slider hidden" data-cam="rainbowRow">
+            <div class="cam-signal-slider-head"><span>Arcoíris</span><output data-cam="rainbowVal">35%</output></div>
+            <input type="range" data-cam="rainbow" class="settings-range" min="0" max="100" step="1" value="35" aria-label="Nivel de arcoíris" />
           </div>
               <div class="slider-row">
                 <label for="set-cam-fov"><span data-cam="fovLabel">Campo visual (FOV)</span> <output data-cam="fovVal">62°</output></label>

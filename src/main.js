@@ -165,10 +165,13 @@ const camera = new THREE.PerspectiveCamera(60, 1, 0.08, 14000);
 const _camFwd = new THREE.Vector3();
 
 let resolutionScaleValue = 1;
+// En FPV analógica se renderiza a menos resolución para que la imagen y la nieve se vean pixeladas.
+let analogLowRes = false;
 function onResize() {
   const w = window.innerWidth;
   const h = window.innerHeight;
-  renderer.setPixelRatio(Math.min(2, (window.devicePixelRatio || 1) * resolutionScaleValue));
+  const pr = Math.min(2, (window.devicePixelRatio || 1) * resolutionScaleValue);
+  renderer.setPixelRatio(analogLowRes ? Math.max(0.25, pr * 0.45) : pr);
   renderer.setSize(w, h, false);
   camera.aspect = w / Math.max(1, h);
   camera.updateProjectionMatrix();
@@ -1564,6 +1567,7 @@ function frame(now) {
       flightMode: rig.activeFlightMode,
       fpvAnalog: rig.fpvAnalogActive,
       analogStatic: rig.fpvStatic,
+      analogRainbow: rig.fpvRainbow,
       stationLabel: rig.activeFlightMode === 'ground' ? 'Cabeza del piloto' : rig.station.label,
       flightTime,
       battery,
@@ -1586,6 +1590,13 @@ function frame(now) {
     activeAircraft: mode !== 'intro',
     crashed: mode === 'flight' && physics.crashed,
   });
+
+  const lowResNow = rig.fpvAnalogActive;
+  if (lowResNow !== analogLowRes) {
+    analogLowRes = lowResNow;
+    ui.canvas.style.imageRendering = lowResNow ? 'pixelated' : '';
+    onResize();
+  }
 
   renderer.render(scene, camera);
   input.endFrame();
