@@ -4,6 +4,7 @@ import { buildAircraftModel } from './world/models.js';
 import { AIRCRAFT_BY_ID, DEFAULT_AIRCRAFT_ID } from './data/aircraft.js';
 import { getSpawnPose, getDisplayPose, AircraftPhysics } from './sim/FlightModel.js';
 import { Input } from './input/Input.js';
+import { resolveFlightModeChannel } from './input/controller.js';
 import { CameraRig, CAMERA_MODES } from './game/CameraRig.js';
 import { Pilot } from './game/Pilot.js';
 import { AudioEngine } from './audio/AudioEngine.js';
@@ -744,7 +745,7 @@ function updateFlight(dt) {
   if (input.wasPressed('KeyX')) toggleFlightMode(); // teclado X sigue funcionando
 
   // --- Ejes de gamepad (por defecto 4/5/6, configurables) ---
-  // Tal como pediste: eje 4 = FOV c·mara, eje 5 = inclinaciÛn c·mara, eje 6 = cambio Estabilizado/Acro.
+  // Tal como pediste: eje 4 = FOV c√°mara, eje 5 = inclinaci√≥n c√°mara, eje 6 = cambio Estabilizado/Acro.
   // En medio = no toca. Mover arriba/abajo = ajustar.
   const axes = input.axes || [];
   const cameraAxis = Number((input.mapping && input.mapping.cameraAxis !== undefined) ? input.mapping.cameraAxis : (input.settings?.cameraAxis ?? 4));
@@ -768,7 +769,7 @@ function updateFlight(dt) {
     }
     let rest = Number(holdState.get(k));
     if (!Number.isFinite(rest)) rest = Math.abs(v) < 0.35 ? 0 : v;
-    // Recalibra suave cuando est· en reposo para evitar deriva.
+    // Recalibra suave cuando est√° en reposo para evitar deriva.
     if (Math.abs(v - rest) <= deadzone * 0.6) {
       rest = rest + (v - rest) * 0.15;
       holdState.set(k, rest);
@@ -776,26 +777,28 @@ function updateFlight(dt) {
     return v - rest;
   };
 
-  // Eje 4: FOV c·mara RC (dron/aviÛn). Centrado = no toca.
+  // Eje 4: FOV c√°mara RC (dron/avi√≥n). Centrado = no toca.
   const dFov = axisDeltaFromRest(cameraAxis);
   if (dFov !== null && Math.abs(dFov) > deadzone) {
     const norm = Math.min(1, (Math.abs(dFov) - deadzone) / (1 - deadzone));
-    adjustFovBy(Math.sign(dFov) * norm * 60 * dt); // abajo/+ = m·s FOV, arriba/- = menos FOV
+    adjustFovBy(Math.sign(dFov) * norm * 20 * dt); // abajo/+ = m√°s FOV, arriba/- = menos FOV (lento)
   }
 
-  // Eje 5: inclinaciÛn/·ngulo c·mara RC. Centrado = no toca.
+  // Eje 5: inclinaci√≥n/√°ngulo c√°mara RC. Centrado = no toca.
   const dAng = axisDeltaFromRest(cameraAxis2);
   if (dAng !== null && Math.abs(dAng) > deadzone) {
     const norm = Math.min(1, (Math.abs(dAng) - deadzone) / (1 - deadzone));
-    adjustAngleBy(-Math.sign(dAng) * norm * 50 * dt); // arriba/- = sube ·ngulo, abajo/+ = baja
+    adjustAngleBy(-Math.sign(dAng) * norm * 16 * dt); // arriba/- = sube √°ngulo, abajo/+ = baja (lento)
   }
 
-  // Eje 6: canal de POSICION (interruptor de 2 posiciones): una posicion = Acro, la otra = Estabilizado.
-  // No es un on/off: el modo sigue a la posicion del canal (con histeresis), no alterna en cada toque.
+  // Eje 6: canal de POSICION de modo (Acro/Estabilizado), como un interruptor de 2 posiciones.
+  // Solo se aplica cuando el eje cambia, para no pisar X ni el modo guardado.
   const modeAxis = readAxis(flightModeAxis);
-  if (modeAxis !== null && physics.mode !== 'libre') {
-    if (modeAxis > 0.5) toggleFlightMode('acro');
-    else if (modeAxis < -0.5) toggleFlightMode('stabilized');
+  const prevModeChannel = holdState.get('_modeChannel') || null;
+  const modeChannel = resolveFlightModeChannel({ axis: modeAxis }, prevModeChannel);
+  holdState.set('_modeChannel', { axisState: modeChannel.axisState });
+  if (modeChannel.mode && physics.mode !== 'libre') {
+    toggleFlightMode(modeChannel.mode);
   }
   if (input.padPressed(8)) { // Back: salir
     exitFlight();

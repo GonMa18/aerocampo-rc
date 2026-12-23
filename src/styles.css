@@ -823,7 +823,7 @@ input[type="range"]::-moz-range-thumb {
 .btn-chip.on { border-color: rgba(34, 211, 238, 0.55); background: rgba(34, 211, 238, 0.12); color: #d9f7ff; }
 .btn-chip.on b { color: #67e8f9; }
 .btn-empty { font-size: 11px; color: var(--dim); }
-.axis-map-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.axis-map-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
 .axis-map-field > span { display: block; margin-bottom: 4px; font-size: 10px; font-weight: 700; color: var(--muted); }
 .axis-map-field .select-wrap select { padding: 8px 26px 8px 9px; font-size: 12px; }
 .controls-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; margin-top: 12px; }

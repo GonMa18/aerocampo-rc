@@ -45,7 +45,7 @@ export const DEFAULT_CONTROLLER_SETTINGS = {
   // Camera adjustment axes (centered at 0, moving up/down adjusts FOV/angle)
   cameraAxis: 4, // axis for camera FOV adjustment (down/up)
   cameraAxis2: 5, // axis for camera angle adjustment (down/up)
-  flightModeAxis: 6, // axis for toggling stabilized <-> acro mode
+  flightModeAxis: 6, // position channel for stabilized <-> acro mode
 };
 
 function clonePreset(p) {
@@ -88,6 +88,35 @@ export function buildMapping(settings = {}, gp = null) {
   base.cameraAxis2 = s.cameraAxis2;
   base.flightModeAxis = s.flightModeAxis;
   return base;
+}
+
+/**
+ * Resolve the flight-mode position axis.
+ *
+ * Behaves like a positional switch:
+ *  - axis > 0.5 => 'acro'
+ *  - axis < -0.5 => 'stabilized'
+ *  - otherwise 'center' (no action)
+ *
+ * Only a change since `prev` triggers a mode (so the physical switch position is
+ * applied on movement, without overriding keyboard X or the saved mode every frame).
+ *
+ * Returns { mode, axisState, changedBy } where `mode` is null when nothing changed
+ * or the axis is centered.
+ */
+export function resolveFlightModeChannel({ axis = null } = {}, prev = null) {
+  const axisState = typeof axis === 'number' && Number.isFinite(axis)
+    ? (axis > 0.5 ? 'acro' : axis < -0.5 ? 'stabilized' : 'center')
+    : null;
+  if (!prev) return { mode: null, axisState, changedBy: null };
+
+  let mode = null;
+  let changedBy = null;
+  if (axisState && axisState !== 'center' && prev.axisState && axisState !== prev.axisState) {
+    mode = axisState;
+    changedBy = 'axis';
+  }
+  return { mode, axisState, changedBy };
 }
 
 export function normalizeThrottle(raw, throttle) {
@@ -170,11 +199,13 @@ export function loadControllerSettings(storage) {
     const raw = storage?.getItem('aerocampo.controller');
     if (!raw) return { ...DEFAULT_CONTROLLER_SETTINGS, invert: { ...DEFAULT_CONTROLLER_SETTINGS.invert } };
     const parsed = JSON.parse(raw);
-    return {
+    const loaded = {
       ...DEFAULT_CONTROLLER_SETTINGS,
       ...parsed,
       invert: { ...DEFAULT_CONTROLLER_SETTINGS.invert, ...(parsed.invert || {}) },
     };
+    delete loaded.flightModeButton; // legacy setting: flight mode is axis-only
+    return loaded;
   } catch {
     return { ...DEFAULT_CONTROLLER_SETTINGS, invert: { ...DEFAULT_CONTROLLER_SETTINGS.invert } };
   }
