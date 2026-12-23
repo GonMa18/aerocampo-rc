@@ -514,9 +514,9 @@ export class AnalogFX {
     this.rollCooldown -= dt;
     if (!this.rollActive && this.rollCooldown <= 0) {
       this.rollActive = true;
-      this.rollH = 0.06 + rand() * 0.16;
+      this.rollH = 0.035 + rand() * 0.08;
       this.rollY = -(h * this.rollH) - 4;
-      this.rollSpeed = h * (0.35 + rand() * 0.8) * (0.7 + 0.5 * s);
+      this.rollSpeed = h * (0.22 + rand() * 0.5) * (0.7 + 0.5 * s);
     }
     if (this.rollActive) {
       const barH = h * this.rollH;
@@ -524,7 +524,7 @@ export class AnalogFX {
       if (this.rollY > h + barH + 4) {
         this.rollActive = false;
         // Próximo pase tras un tiempo aleatorio (más probable con más Nieve)
-        this.rollCooldown = (1.4 + rand() * 5.5) * (1.15 - 0.55 * s);
+        this.rollCooldown = (2.8 + rand() * 8.5) * (1.1 - 0.4 * s);
       } else {
         const ry = this.rollY;
         ctx.save();
@@ -533,18 +533,18 @@ export class AnalogFX {
         ctx.clip();
         const grad = ctx.createLinearGradient(0, ry, 0, ry + barH);
         grad.addColorStop(0, 'rgba(255,255,255,0)');
-        grad.addColorStop(0.42, `rgba(255,255,255,${(0.06 + 0.2 * s).toFixed(3)})`);
-        grad.addColorStop(0.5, `rgba(255,255,255,${(0.12 + 0.3 * s).toFixed(3)})`);
-        grad.addColorStop(0.58, `rgba(255,255,255,${(0.06 + 0.2 * s).toFixed(3)})`);
+        grad.addColorStop(0.42, `rgba(255,255,255,${(0.025 + 0.09 * s).toFixed(3)})`);
+        grad.addColorStop(0.5, `rgba(255,255,255,${(0.05 + 0.14 * s).toFixed(3)})`);
+        grad.addColorStop(0.58, `rgba(255,255,255,${(0.025 + 0.09 * s).toFixed(3)})`);
         grad.addColorStop(1, 'rgba(255,255,255,0)');
         ctx.fillStyle = grad;
         ctx.fillRect(0, ry, w, barH);
-        this._fillNoise(ctx, 0, ry, w, barH, 0.08 + 0.35 * s);
+        this._fillNoise(ctx, 0, ry, w, barH, 0.03 + 0.14 * s);
         if (rb > 0.05) {
           ctx.globalCompositeOperation = 'screen';
-          ctx.globalAlpha = 0.12 + 0.3 * rb;
+          ctx.globalAlpha = 0.05 + 0.13 * rb;
           ctx.fillStyle = `hsl(${(this.frameFlip * 90 + 200) % 360}, 90%, 60%)`;
-          ctx.fillRect(0, ry + barH * 0.5, w, Math.max(1, barH * 0.08));
+          ctx.fillRect(0, ry + barH * 0.5, w, Math.max(1, barH * 0.05));
         }
         ctx.restore();
       }
