@@ -20,6 +20,14 @@ export class Input {
     this.settings = loadControllerSettings(storage);
     this.pad = null;
     this.padIndex = null;
+    this.preferredPadIndex = null;
+    this.preferredPadId = (() => {
+      try {
+        return storage?.getItem?.('aerocampo.padId') || null;
+      } catch {
+        return null;
+      }
+    })();
     this.mapping = buildMapping(this.settings, null);
     this.controls = { throttle: 0, roll: 0, pitch: 0, yaw: 0 };
     this._prevButtons = [];
@@ -38,53 +46,125 @@ export class Input {
     window.addEventListener('blur', () => { this.keys.clear(); });
     window.addEventListener('gamepadconnected', (e) => {
       this.lastPadEvent = { type: 'connected', id: e.gamepad.id };
-      this._syncPad();
+      // No pisar el mando preferido guardado cuando el navegador re-emite los mandos ya conectados al cargar.
+      const firstConnect = !this.pad && !this.preferredPadId;
+      this._syncPad(firstConnect ? (e.gamepad?.index ?? null) : null);
       this.onPadChange?.();
     });
     window.addEventListener('gamepaddisconnected', (e) => {
       this.lastPadEvent = { type: 'disconnected', id: e.gamepad.id };
+      if (this.preferredPadIndex === e.gamepad?.index) this.preferredPadIndex = null;
+      if (this.preferredPadId === e.gamepad.id) this.preferredPadId = null;
       this._syncPad();
       this.onPadChange?.();
     });
   }
 
-  _syncPad() {
-    const list = navigator.getGamepads ? navigator.getGamepads() : [];
-    let found = null;
-    let idx = null;
-    for (let i = 0; i < list.length; i++) {
-      if (list[i] && list[i].connected) { found = list[i]; idx = i; break; }
+  _connectedPads() {
+    const list = typeof navigator !== 'undefined' && navigator.getGamepads ? navigator.getGamepads() : [];
+    const out = [];
+    for (const pad of list) if (pad && pad.connected) out.push(pad);
+    return out;
+  }
+
+  _savePadId(id) {
+    try { this.storage?.setItem?.('aerocampo.padId', id || ''); } catch { /* ignore */ }
+  }
+
+  /** Construye el mapeo del mando activo; la calibración custom de un mando no se aplica a un estándar distinto. */
+  _buildMappingFor(pad = null) {
+    let settings = this.settings;
+    if (settings.mode === 'custom' && settings.custom && pad) {
+      if (pad.mapping === 'standard') {
+        const customPadId = settings.custom.padId;
+        if (!customPadId || customPadId !== pad.id) {
+          settings = { ...settings, mode: 'auto' };
+        }
+      }
     }
-    const changed = (found?.index ?? -1) !== (this.pad?.index ?? -1);
-    this.pad = found;
-    this.padIndex = idx;
-    this.mapping = buildMapping(this.settings, found);
+    return buildMapping(settings, pad);
+  }
+
+  _pickPad(preferIndex = null) {
+    const pads = this._connectedPads();
+    if (!pads.length) return null;
+    const wantIndex = preferIndex !== null && preferIndex !== undefined
+      ? preferIndex
+      : this.preferredPadIndex;
+    if (wantIndex !== null && wantIndex !== undefined) {
+      const byIndex = pads.find((p) => p.index === wantIndex);
+      if (byIndex) return byIndex;
+    }
+    if (this.preferredPadId) {
+      const byId = pads.find((p) => p.id === this.preferredPadId);
+      if (byId) return byId;
+    }
+    if (this.pad && this.pad.connected) {
+      const same = pads.find((p) => p.index === this.pad.index);
+      if (same) return same;
+    }
+    return pads[0];
+  }
+
+  _applyPad(found) {
+    const next = found || null;
+    const changed = (next?.index ?? -1) !== (this.pad?.index ?? -1) || (next?.id || '') !== (this.pad?.id || '');
+    this.pad = next;
+    this.padIndex = next ? next.index : null;
+    this.mapping = this._buildMappingFor(this.pad);
+    this.controls = this.pad
+      ? computeControls(this.mapping, this.pad)
+      : { throttle: 0, roll: 0, pitch: 0, yaw: 0 };
     if (changed) {
       this._prevButtons = [];
       this.onPadChange?.();
     }
   }
 
+  _syncPad(preferIndex = null) {
+    if (preferIndex !== null && preferIndex !== undefined) {
+      const preferred = this._connectedPads().find((p) => p.index === preferIndex);
+      if (preferred) {
+        this.preferredPadIndex = preferIndex;
+        this.preferredPadId = preferred.id;
+        this._savePadId(preferred.id);
+      }
+    }
+    this._applyPad(this._pickPad());
+  }
+
+  listPads() {
+    return this._connectedPads().map((p) => ({
+      index: p.index,
+      id: p.id,
+      mapping: p.mapping || '',
+    }));
+  }
+
+  selectPad(index) {
+    const idx = Number(index);
+    if (!Number.isFinite(idx)) return false;
+    const found = this._connectedPads().find((p) => p.index === idx);
+    if (!found) return false;
+    this.preferredPadIndex = idx;
+    this.preferredPadId = found.id;
+    this._savePadId(found.id);
+    this._applyPad(found);
+    return true;
+  }
+
   /** Poll gamepad state; call once per animation frame before reading. */
   update() {
-    const list = navigator.getGamepads ? navigator.getGamepads() : [];
-    let found = null;
-    for (let i = 0; i < list.length; i++) {
-      if (list[i] && list[i].connected) { found = list[i]; break; }
-    }
-    if ((found?.index ?? -1) !== (this.pad?.index ?? -1)) {
-      this.pad = found;
-      this.padIndex = found ? found.index : null;
-      this.mapping = buildMapping(this.settings, found);
-      this._prevButtons = [];
-      this.onPadChange?.();
+    const found = this._pickPad();
+    if ((found?.index ?? -1) !== (this.pad?.index ?? -1) || (found?.id || '') !== (this.pad?.id || '')) {
+      this._applyPad(found);
     } else {
-      this.pad = found;
+      this.pad = found || null;
+      this.mapping = this._buildMappingFor(this.pad);
+      this.controls = this.pad
+        ? computeControls(this.mapping, this.pad)
+        : { throttle: 0, roll: 0, pitch: 0, yaw: 0 };
     }
-    this.mapping = buildMapping(this.settings, this.pad);
-    this.controls = this.pad
-      ? computeControls(this.mapping, this.pad)
-      : { throttle: 0, roll: 0, pitch: 0, yaw: 0 };
   }
 
   endFrame() {
@@ -121,13 +201,13 @@ export class Input {
   setSettings(patch) {
     this.settings = { ...this.settings, ...patch, invert: { ...this.settings.invert, ...(patch.invert || {}) } };
     saveControllerSettings(this.storage, this.settings);
-    this.mapping = buildMapping(this.settings, this.pad);
+    this.mapping = this._buildMappingFor(this.pad);
   }
 
   resetSettings() {
     this.settings = { ...DEFAULT_CONTROLLER_SETTINGS, invert: { ...DEFAULT_CONTROLLER_SETTINGS.invert } };
     saveControllerSettings(this.storage, this.settings);
-    this.mapping = buildMapping(this.settings, this.pad);
+    this.mapping = this._buildMappingFor(this.pad);
   }
 
   /* ----------------------- Calibration wizard ---------------------- */
@@ -199,6 +279,8 @@ export class Input {
         pitchAxis: w.pitchAxis, pitchSign: w.pitchSign,
         yawAxis: w.yawAxis, yawSign: w.yawSign,
       });
+      // Guarda el mando para el que se calibró; así no se aplica a otros mandos estándar.
+      custom.padId = this.pad?.id || null;
       this.setSettings({ mode: 'custom', custom });
       w.done = true;
       w.step = WIZARD_STEPS.length;
