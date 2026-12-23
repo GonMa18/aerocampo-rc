@@ -9,6 +9,7 @@ import { CameraRig, CAMERA_MODES } from './game/CameraRig.js';
 import { Pilot } from './game/Pilot.js';
 import { AudioEngine } from './audio/AudioEngine.js';
 import { clamp, wrapAngle } from './utils/math.js';
+import { METERS_PER_UNIT } from './utils/units.js';
 import { $, $$, esc, categoryLabel, shortPadName } from './ui/dom.js';
 import { Toasts } from './ui/Toasts.js';
 import { Hud } from './ui/Hud.js';
@@ -955,7 +956,7 @@ function updateFlight(dt) {
   heldFire('angD', input.wasPressed('ArrowDown'), input.key('ArrowDown'), dt, () => adjustAngleBy(-1));
 
   // Estadísticas
-  maxSpeedKmh = Math.max(maxSpeedKmh, physics.vel.length() * 3.6);
+  maxSpeedKmh = Math.max(maxSpeedKmh, physics.vel.length() * METERS_PER_UNIT * 3.6);
   flightTime += dt;
   battery = Math.max(0, battery - dt * (physics.activeKind === 'quad' ? 0.0016 : 0.001));
 
@@ -977,7 +978,7 @@ function updateFlight(dt) {
       handleCrash();
     }
   } else {
-    maxSpeedKmh = Math.max(maxSpeedKmh, physics.vel.length() * 3.6);
+    maxSpeedKmh = Math.max(maxSpeedKmh, physics.vel.length() * METERS_PER_UNIT * 3.6);
   }
 }
 

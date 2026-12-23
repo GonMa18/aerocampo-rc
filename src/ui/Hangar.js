@@ -1,6 +1,7 @@
 import { $, $$, esc, ICON_PLANE, ICON_DRONE, categoryLabel } from './dom.js';
 import { AIRCRAFT, AIRCRAFT_BY_ID } from '../data/aircraft.js';
 import { HangarPreview } from '../game/HangarPreview.js';
+import { METERS_PER_UNIT } from '../utils/units.js';
 
 /** Modal Hangar: lista filtrable de la flota + vista previa 3D + detalles. */
 export class Hangar {
@@ -113,13 +114,13 @@ export class Hangar {
   _spawnNote(def) {
     const sp = def.spawn || {};
     if (sp.type === 'air') {
-      const kmh = Math.round((sp.speed || 0) * 3.6);
-      return `<b>Empieza en el aire</b> a ${Math.round(sp.altitude || 0)} m de altitud y ${kmh} km/h. Despegue lanzado.`;
+      const kmh = Math.round((sp.speed || 0) * METERS_PER_UNIT * 3.6);
+      return `<b>Empieza en el aire</b> a ${Math.round((sp.altitude || 0) * METERS_PER_UNIT)} m de altitud y ${kmh} km/h. Despegue lanzado.`;
     }
     if (sp.type === 'pad') {
       return '<b>Despegue vertical</b> desde la plataforma de drones del aeródromo.';
     }
-    return '<b>Despegue rodando</b> desde la pista 36 (cabecera sur), con 540 m por delante.';
+    return '<b>Despegue rodando</b> desde la pista 36 (cabecera sur), con 478 m reales (540 unidades) por delante.';
   }
 
   _renderDetail() {
