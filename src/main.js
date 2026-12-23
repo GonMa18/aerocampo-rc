@@ -63,6 +63,8 @@ const ui = {
   splash: $('#splash'),
   brandHome: $('#brand-home'),
   btnEnter: $('#btn-enter'),
+  btnSettings: $('#btn-settings'),
+  settingsSoundSub: $('#settings-sound-sub'),
   aircraftCard: $('#aircraft-card'),
   acCat: $('#ac-cat'),
   acLevel: $('#ac-level'),
@@ -424,6 +426,10 @@ function updatePauseSub() {
   ui.pauseSub.textContent = `${def?.name || 'Aeronave'} · Cámara: ${cam}`;
 }
 
+function updateSettingsMenu() {
+  if (ui.settingsSoundSub) ui.settingsSoundSub.textContent = audio.muted ? 'Silenciado' : 'Activado';
+}
+
 const SOUND_ON_HTML = ui.btnSound.innerHTML;
 const SOUND_OFF_HTML =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="m16 9.5 5 5m0-5-5 5"/></svg>';
@@ -451,7 +457,7 @@ function cancelDrag() {
 }
 
 function openModal(name) {
-  if (!['hangar', 'controller', 'keyboard', 'help', 'pause'].includes(name)) return;
+  if (!['hangar', 'controller', 'keyboard', 'help', 'pause', 'settings'].includes(name)) return;
   if (modal === name) return;
   if (modal === 'hangar') hangar.close();
   if (modal === 'controller') controllerPanel.close();
@@ -466,6 +472,7 @@ function openModal(name) {
   else if (name === 'controller') controllerPanel.open();
   else if (name === 'keyboard') keyboardPanel.open();
   else if (name === 'pause') updatePauseSub();
+  else if (name === 'settings') updateSettingsMenu();
   updatePills();
 }
 
@@ -766,7 +773,6 @@ function heldFire(id, edge, down, dt, fire) {
 /* ========================================================================== */
 
 function handleUIKeys() {
-  if (mode === 'intro') return;
   if (input.wasPressed('Escape')) {
     if (modal) {
       if (modal === 'controller' && input.wizard && !input.wizard.done) {
@@ -778,6 +784,7 @@ function handleUIKeys() {
       audio.click();
       return;
     }
+    if (mode === 'intro') return;
     if (mode === 'flight') {
       if (physics?.crashed) {
         exitFlight();
@@ -788,6 +795,7 @@ function handleUIKeys() {
     }
     return;
   }
+  if (mode === 'intro') return;
 
   if (mode !== 'flight') return;
   if (modal === null) {
@@ -1110,6 +1118,27 @@ document.addEventListener('change', (e) => {
 });
 
 ui.brandHome.addEventListener('click', goHome);
+
+ui.btnSettings.addEventListener('click', () => {
+  audio.unlock();
+  audio.click();
+  openModal('settings');
+});
+
+for (const item of $$('[data-settings]')) {
+  item.addEventListener('click', () => {
+    const what = item.dataset.settings;
+    audio.click();
+    if (what === 'controller') openModal('controller');
+    else if (what === 'keyboard') openModal('keyboard');
+    else if (what === 'sound') {
+      audio.setMuted(!audio.muted);
+      applySoundButton();
+      applyVolumeToUI(audio.volume);
+      updateSettingsMenu();
+    }
+  });
+}
 
 ui.btnEnter.addEventListener('click', () => {
   audio.unlock();
