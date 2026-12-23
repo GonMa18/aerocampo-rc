@@ -199,7 +199,9 @@ const controllerPanel = new ControllerPanel(input, {
 const keyboardPanel = new KeyboardPanel(storage, {
   onFeedback: feedback,
   onNotice: notice,
+  onChange: (settings) => input.setKeyboardActions(settings),
 });
+input.setKeyboardActions(keyboardPanel.settings);
 
 /* ========================================================================== */
 /*  Flota: montaje y selección de aeronave                                     */
@@ -767,14 +769,14 @@ function handleUIKeys() {
 
   if (mode !== 'flight') return;
   if (modal === null) {
-    if (input.wasPressed(keyboardPanel.settings.pause) || input.padPressed(9)) {
+    if (input.actionPressed('pause', 'flight')) {
       if (!physics.crashed) {
         openModal('pause');
         audio.click();
       }
     }
   } else if (modal === 'pause') {
-    if (input.wasPressed(keyboardPanel.settings.pause) || input.padPressed(9)) {
+    if (input.actionPressed('pause', 'flight')) {
       closeModal();
       audio.click();
     }
@@ -788,7 +790,7 @@ function handleUIKeys() {
 function updateWalk(dt) {
   if (modal !== null) return;
 
-  if (input.wasPressed('KeyC') || input.padPressed(1)) cycleWalkCamera();
+  if (input.actionPressed('cameraCycle', 'walk')) cycleWalkCamera();
 
   const wm = rig.activeWalkMode;
 
@@ -813,19 +815,19 @@ function updateWalk(dt) {
     const up = (input.key('Space') ? 1 : 0) - (input.key('KeyQ') ? 1 : 0);
     const boost = input.key('ShiftLeft') || input.key('ShiftRight');
     rig.moveFree(dt, { forward, right, up, boost });
-    // Botón Y (3) del mando: inicia el vuelo a pie (en vuelo es el de reaparecer).
-    if (input.wasPressed('KeyE') || input.padPressed(3)) startFlight();
+    // Botón Y (3) / L2 del mando: inicia el vuelo a pie (en vuelo es el de reaparecer).
+    if (input.actionPressed('startFlight', 'walk')) startFlight();
     return;
   }
 
   const forward = clamp((input.key('KeyW') ? 1 : 0) - (input.key('KeyS') ? 1 : 0) + padWalk.forward, -1, 1);
   const right = clamp((input.key('KeyD') ? 1 : 0) - (input.key('KeyA') ? 1 : 0) + padWalk.right, -1, 1);
   const run = input.key('ShiftLeft') || input.key('ShiftRight');
-  const jump = input.wasPressed('Space');
+  const jump = input.actionPressed('jump', 'walk');
 
   // En modo Personaje la cámara va fijada a la cabeza y el personaje mira hacia donde miras.
   pilot.update(dt, { forward, right, run, jump }, rig.camYaw, wm === 'person' ? rig.camYaw : null);
-  if (input.wasPressed('KeyE') || input.padPressed(3)) startFlight(); // Y / reaparecer: inicia vuelo a pie
+  if (input.actionPressed('startFlight', 'walk')) startFlight(); // Y / L2 / reaparecer: inicia vuelo a pie
 }
 
 /* ========================================================================== */
@@ -837,27 +839,19 @@ function updateFlight(dt) {
   const kbSettings = keyboardPanel.settings;
 
   if (physics.crashed) {
-    const rb = Number(input.mapping?.retryButton ?? input.settings?.retryButton ?? 6);
-    if (input.wasPressed(kbSettings.retry) || (rb >= 0 && input.padPressed(rb)) || input.padPressed(3)) retryFlight();
-    else if (input.padPressed(8)) exitFlight();
+    if (input.actionPressed('retryCrash', 'flight')) retryFlight();
+    else if (input.actionPressed('exit', 'flight')) exitFlight();
     return;
   }
 
   // Botones configurables (automáticos según tipo de mando).
   const standardPad = input.pad?.mapping === 'standard';
-  const modeButton = Number(input.mapping?.flightModeButton ?? input.settings?.flightModeButton ?? 5);
-  const angleDownButton = Number(input.mapping?.angleDownButton ?? input.settings?.angleDownButton ?? 13);
-  const angleUpButton = Number(input.mapping?.angleUpButton ?? input.settings?.angleUpButton ?? 12);
-  const fovDownButton = Number(input.mapping?.fovDownButton ?? input.settings?.fovDownButton ?? 14);
-  const fovUpButton = Number(input.mapping?.fovUpButton ?? input.settings?.fovUpButton ?? 15);
-  const retryButton = Number(input.mapping?.retryButton ?? input.settings?.retryButton ?? 6);
-  const cycleCameraButton = Number(input.mapping?.cycleCameraButton ?? input.settings?.cycleCameraButton ?? 7);
 
   // Teclas/botones de cámara / modo / reinicio / salida.
-  if (input.wasPressed(kbSettings.cycleCamera) || (cycleCameraButton >= 0 && input.padPressed(cycleCameraButton))) cycleCamera();
-  if (input.wasPressed(kbSettings.groundCamera)) groundStationKey();
-  if (input.wasPressed(kbSettings.modeToggle)) toggleFlightMode(); // E por defecto: Estabilizado/Acro
-  if (input.wasPressed(kbSettings.vtolToggle)) toggleVtolMode(); // Q por defecto: FW/MR (solo Vulture)
+  if (input.actionPressed('cameraCycle', 'flight')) cycleCamera();
+  if (input.actionPressed('groundCamera', 'flight')) groundStationKey();
+  if (input.actionPressed('modeToggle', 'flight')) toggleFlightMode(); // E por defecto: Estabilizado/Acro
+  if (input.actionPressed('vtolToggle', 'flight')) toggleVtolMode(); // Q por defecto: FW/MR (solo Vulture)
 
   // --- Ejes de gamepad (por defecto 4/5/6/7, configurables) ---
   // Tal como pediste: eje 4 = FOV cámara, eje 5 = inclinación cámara, eje 6 = cambio Estabilizado/Acro.
@@ -916,7 +910,7 @@ function updateFlight(dt) {
     toggleFlightMode(modeChannel.mode);
   }
   // Botón equivalente al eje 6 en mandos estándar (PS4/Xbox): R1 por defecto.
-  if (standardPad && modeButton >= 0 && input.padPressed(modeButton) && physics.mode !== 'libre') {
+  if (input.actionPressed('modeButton', 'flight') && physics.mode !== 'libre') {
     toggleFlightMode();
   }
 
@@ -934,7 +928,7 @@ function updateFlight(dt) {
     const axisAvailable = axisConfigured && vtolAxis < axes.length;
     if (standardPad && !axisAvailable) {
       // Mandos estándar (PS4/Xbox): L1 (botón 4) es momentáneo, alterna FW/MR al pulsar.
-      if (Number.isFinite(vtolButton) && vtolButton >= 0 && input.padPressed(vtolButton)) {
+      if (input.actionPressed('vtolButtonToggle', 'flight')) {
         toggleVtolMode();
       }
     } else {
@@ -974,31 +968,18 @@ function updateFlight(dt) {
     pilot.setFlightPose(true);
   }
 
-  // Botones equivalentes a L2/R2 (por defecto B6 = bajar inclinación, B7 = subirla) en mandos estándar.
-  if (standardPad) {
-    if (angleDownButton >= 0) {
-      heldFire('angBtnDown', input.padPressed(angleDownButton), input.padDown(angleDownButton), dt, () => adjustAngleBy(-1));
-    }
-    if (angleUpButton >= 0) {
-      heldFire('angBtnUp', input.padPressed(angleUpButton), input.padDown(angleUpButton), dt, () => adjustAngleBy(1));
-    }
-    if (fovDownButton >= 0) {
-      heldFire('fovBtnDown', input.padPressed(fovDownButton), input.padDown(fovDownButton), dt, () => adjustFovBy(-1));
-    }
-    if (fovUpButton >= 0) {
-      heldFire('fovBtnUp', input.padPressed(fovUpButton), input.padDown(fovUpButton), dt, () => adjustFovBy(1));
-    }
-  }
+  // Botones de ángulo/FOV (solo mando estándar; el catálogo central filtra emisoras RC).
+  heldFire('angBtnDown', input.actionPressed('angleDown', 'flight'), input.actionDown('angleDown', 'flight'), dt, () => adjustAngleBy(-1));
+  heldFire('angBtnUp', input.actionPressed('angleUp', 'flight'), input.actionDown('angleUp', 'flight'), dt, () => adjustAngleBy(1));
+  heldFire('fovBtnDown', input.actionPressed('fovDown', 'flight'), input.actionDown('fovDown', 'flight'), dt, () => adjustFovBy(-1));
+  heldFire('fovBtnUp', input.actionPressed('fovUp', 'flight'), input.actionDown('fovUp', 'flight'), dt, () => adjustFovBy(1));
 
-  if (input.padPressed(8)) { // Back: salir
+  if (input.actionPressed('exit', 'flight')) { // Back: salir
     exitFlight();
     return;
   }
-  // En mandos estándar, el botón 3 (Y/Triángulo) puede estar asignado a L2 (bajar cámara);
-  // en ese caso no se usa para reaparecer en vuelo normal (R, pausa o choque siguen disponibles).
-  const padRetry = (retryButton >= 0 && input.padPressed(retryButton))
-    || (input.padPressed(3) && !(standardPad && angleDownButton === 3));
-  if (input.wasPressed(kbSettings.retry) || padRetry) { // R / B6 (PS4) / Y: reaparecer
+  // R / L2 (PS4) / Y: reaparecer (el triángulo se ignora si está asignado a "ángulo abajo").
+  if (input.actionPressed('retry', 'flight')) {
     retryFlight();
     return;
   }

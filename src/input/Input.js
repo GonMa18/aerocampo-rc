@@ -1,7 +1,9 @@
 import {
   buildMapping, computeControls, makeCustomMapping, detectAxisMove,
-  loadControllerSettings, saveControllerSettings, DEFAULT_CONTROLLER_SETTINGS,
+  loadControllerSettings, saveControllerSettings, loadKeyboardSettings,
+  DEFAULT_CONTROLLER_SETTINGS,
 } from './controller.js';
+import { resolveActionSources } from './actions.js';
 
 export const WIZARD_STEPS = [
   { title: 'Centra los sticks', text: 'Suelta todos los sticks y palancas del mando (o emisora) y pulsa Capturar.', action: 'baseline' },
@@ -18,6 +20,7 @@ export class Input {
     this.keys = new Set();
     this._justKeys = new Set();
     this.settings = loadControllerSettings(storage);
+    this.keyboardSettings = loadKeyboardSettings(storage);
     this.pad = null;
     this.padIndex = null;
     this.preferredPadIndex = null;
@@ -192,6 +195,31 @@ export class Input {
   }
 
   padValue(i) { return this.pad?.buttons?.[i]?.value ?? 0; }
+
+  /* --------------------------- Acciones centrales -------------------------- */
+
+  /** Ajustes de teclado; main.js los actualiza al reasignar una tecla. */
+  setKeyboardActions(settings) { this.keyboardSettings = settings || {}; }
+
+  _actionSources(actionId, context) {
+    return resolveActionSources(actionId, context, {
+      keyboardSettings: this.keyboardSettings,
+      padButtons: this.mapping,
+      padStandard: this.pad?.mapping === 'standard',
+    });
+  }
+
+  /** Acción pulsada este frame (edge) en el contexto dado ('walk' | 'flight'). */
+  actionPressed(actionId, context) {
+    const { keys, buttons } = this._actionSources(actionId, context);
+    return keys.some((code) => this.wasPressed(code)) || buttons.some((i) => this.padPressed(i));
+  }
+
+  /** Acción mantenida (held) en el contexto dado. */
+  actionDown(actionId, context) {
+    const { keys, buttons } = this._actionSources(actionId, context);
+    return keys.some((code) => this.key(code)) || buttons.some((i) => this.padDown(i));
+  }
 
   get connected() { return !!this.pad; }
   get padName() { return this.pad ? this.pad.id : ''; }
