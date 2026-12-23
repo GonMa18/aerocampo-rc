@@ -204,3 +204,41 @@ test('walk cameras: Seguir follows the pilot, Personaje is fixed to the pilot, L
   assert.equal(rig2.settings.free.fov, 73);
   assert.equal(rig2.settings.walkMode, 'free');
 });
+
+test('chase camera: high-speed climbs stay framed thanks to velocity feed-forward', () => {
+  const storage = memStorage();
+  const camera = new THREE.PerspectiveCamera(62, 16 / 9, 0.08, 1000);
+  const rig = new CameraRig(camera, mockWorld(), storage);
+  const racing = {
+    ...drone,
+    id: 'racing-test',
+    model: { ...drone.model, chaseDist: 4.3 },
+  };
+  rig.setAircraft(racing);
+  rig.setMode('flight');
+  rig.setFlightMode('chase');
+  rig.snap();
+
+  // Ascenso vertical a 90 m/s (como la Racing 6S a fondo): la cámara debe seguir
+  // al dron sin quedarse debajo ni dejar que se salga por arriba del encuadre.
+  const pos = new THREE.Vector3(0, 50, 0);
+  const vel = new THREE.Vector3(0, 90, 0);
+  const dt = 1 / 60;
+  for (let i = 0; i < 120; i++) {
+    pos.y += vel.y * dt;
+    rig.update(dt, i * dt, {
+      mode: 'flight',
+      aircraft: { position: pos, quaternion: LEVEL, def: racing },
+      pilot,
+      velocity: vel,
+    });
+  }
+  camera.updateMatrixWorld(true);
+  const ndc = pos.clone().project(camera);
+  assert.ok(Math.abs(ndc.x) < 0.5, `x en pantalla (${ndc.x})`);
+  assert.ok(ndc.y > -0.9 && ndc.y < 0.9, `dron dentro del encuadre vertical (${ndc.y})`);
+  const followDist = camera.position.distanceTo(pos);
+  assert.ok(followDist < 4.3 * 1.45 + 0.05, `distancia de seguimiento controlada (${followDist})`);
+  // La cámara sigue por encima del dron (no mira al cielo desde abajo).
+  assert.ok(camera.position.y > pos.y, `cámara por encima del dron (${camera.position.y} vs ${pos.y})`);
+});
