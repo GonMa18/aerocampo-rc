@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { clamp, wrapAngle, RAD } from '../utils/math.js';
+import { METERS_PER_UNIT } from '../utils/units.js';
 
 const G = 9.81;
 const RHO = 1.225;
@@ -542,7 +543,7 @@ export class AircraftPhysics {
       y: this.pos.y,
       z: this.pos.z,
       speed,
-      speedKmh: speed * 3.6,
+      speedKmh: speed * METERS_PER_UNIT * 3.6,
       vspeed: this.vel.y,
       altitude: Math.max(0, this.pos.y - gi.y - this.params.gearHeight),
       pitch: _euler.x * RAD,

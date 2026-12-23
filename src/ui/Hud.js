@@ -1,5 +1,6 @@
 import { $, fmt } from './dom.js';
 import { formatTime, compassLabel, clamp, DEG, wrapAngle } from '../utils/math.js';
+import { METERS_PER_UNIT } from '../utils/units.js';
 
 const TAU = Math.PI * 2;
 const CARDINALS = new Set([0, 45, 90, 135, 180, 225, 270, 315]);
@@ -556,9 +557,9 @@ export class Hud {
 
     // Telemetría principal
     const kmh = Math.round(tele.speedKmh);
-    const ms = Math.round(tele.speed * 10) / 10;
-    const alt = Math.round(tele.altitude);
-    const vs = tele.vspeed;
+    const ms = Math.round(tele.speed * METERS_PER_UNIT * 10) / 10;
+    const alt = Math.round(tele.altitude * METERS_PER_UNIT);
+    const vs = tele.vspeed * METERS_PER_UNIT;
     const arrow = vs > 0.4 ? '↑' : vs < -0.4 ? '↓' : '→';
     const vario = `${arrow} ${fmt.dec1(Math.abs(vs))} m/s`;
     const thrPct = Math.round(clamp(tele.throttle, 0, 1) * 100);
