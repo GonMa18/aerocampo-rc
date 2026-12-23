@@ -82,7 +82,9 @@ export class Input {
       this.pad = found;
     }
     this.mapping = buildMapping(this.settings, this.pad);
-    this.controls = computeControls(this.mapping, this.pad);
+    this.controls = this.pad
+      ? computeControls(this.mapping, this.pad)
+      : { throttle: 0, roll: 0, pitch: 0, yaw: 0 };
   }
 
   endFrame() {

@@ -1,6 +1,6 @@
 # Aerocampo RC
 
-Simulador de vuelo RC en el navegador hecho con **Three.js** y **Vite** (JavaScript puro, sin frameworks, modelos procedurales). Incluye 16 aeronaves (8 aviones y 8 drones), pista de 540 m, lago, circuito FPV, HUD/OSD, Hangar, cámara FPV a bordo con FOV e inclinación por aeronave y soporte de mando o emisora RC mediante la Gamepad API.
+Simulador de vuelo RC en el navegador hecho con **Three.js** y **Vite** (JavaScript puro, sin frameworks, modelos procedurales). Incluye 16 aeronaves (8 aviones y 8 drones), pista de 540 m, lago, circuito FPV, HUD/OSD, Hangar, cámara FPV a bordo con FOV e inclinación por aeronave y soporte de mando o emisora RC mediante la Gamepad API y controles de teclado para pilotar.
 
 La aeronave por defecto es la **Vulture**, un ala volante VTOL réplica del Flightory Stallion (doble motor tractor, hélice de sustentación en el boom de cola, winglets y cola en V). Puede volar como avión (**FW**, ala fija) o como dron (**MR**, multirrotor) y cambiar entre ambos modos en pleno vuelo. Al pasar a MR, los dos motores delanteros basculan (tilt) suavemente hasta mirar hacia arriba, igual que la hélice trasera; al volver a FW recuperan su posición horizontal.
 
@@ -9,7 +9,7 @@ La aeronave por defecto es la **Vulture**, un ala volante VTOL réplica del Flig
 - **Node.js 20.19+ o 22.12+** (recomendado Node 22 LTS). Comprueba tu versión con `node -v`.
 - **npm** (se instala con Node.js).
 - Navegador moderno con **WebGL** y **Gamepad API** (Chrome, Edge o Firefox).
-- Para volar: un **mando o emisora RC** conectado por USB o Bluetooth. La aeronave **no** se pilota con teclado.
+- Para volar: mando/emisora RC opcional (USB o Bluetooth) o **teclado** (W/S gas, A/D giro, flechas cabeceo/alabeo; en cámara desde el suelo: I/K gas, J/L giro y WASD camina). El mando también controla al personaje a pie: gas/giro para moverse y pitch/roll para girar la cámara.
 - Para clonar el repositorio: `git`.
 
 ## Instalación
@@ -97,22 +97,23 @@ Notas para Linux:
 | Moverse | `W` `A` `S` `D` |
 | Correr | `Shift` |
 | Saltar | `Espacio` |
-| Mirar / orbitar | Arrastrar con el ratón o flechas |
+| Mirar / orbitar | Arrastrar con el ratón, flechas o mando (pitch/roll); con el mando, gas/giro mueven al personaje |
 | Cambiar cámara (Seguir / Personaje / Libre) | `C` o pestañas del panel Cámara |
 | Mover cámara en modo Libre | `W` `A` `S` `D`, `Espacio` / `Q` para altura, `Shift` para acelerar |
 | Entrar a volar | `E` o botón `Start` del mando |
 | Abrir el Hangar | Botón Hangar de la barra superior |
 | Pausa | `P` o `Esc` |
 
-### En vuelo (solo mando o emisora RC)
+### En vuelo (mando, emisora o teclado)
 
 | Acción | Control |
 | --- | --- |
-| Gas, alabeo, cabeceo, guiñada | Ejes del mando (esquema automático estándar o AETR; calibrable; cabeceo invertido por defecto) |
+| Gas, alabeo, cabeceo, guiñada | Ejes del mando (esquema automático estándar o AETR; calibrable; cabeceo invertido por defecto) o teclado: W/S gas · A/D giro · ↑/↓ cabeceo · ←/→ alabeo |
+| Teclado en la cámara desde el suelo | I/K gas · J/L giro · ↑/↓ cabeceo · ←/→ alabeo (WASD camina al personaje) |
 | Cambiar cámara (3.ª persona / FPV / suelo) | `C` o botón `B` del mando |
 | Cámara desde el suelo (cabeza del piloto; WASD mueve al personaje y la cámara le sigue; `G` otra vez vuelve a 3.ª persona) | `G` |
-| Ajustar FOV de la cámara FPV | Eje 4 (centrado = no toca) o flechas izquierda/derecha |
-| Ajustar inclinación de la cámara FPV | Eje 5 (centrado = no toca) o flechas arriba/abajo |
+| Ajustar FOV de la cámara FPV | Eje 4 (centrado = no toca) o panel Cámara |
+| Ajustar inclinación de la cámara FPV | Eje 5 (centrado = no toca) o panel Cámara |
 | Cambiar Estabilizado / Acro | `X`, eje 6 (posición: abajo Acro, arriba Estabilizado) o panel de vuelo; el modo se recuerda |
 | Cambiar FW / MR (solo Vulture VTOL) | `V` o eje 7 (posición: abajo MR multirrotor, arriba FW ala fija; en mandos de 7 ejes como la BETAFPV el Eje 7 lee automáticamente el interruptor B4); el modo se recuerda |
 | Reaparecer / reiniciar | `R` o botón `Y` |
@@ -136,7 +137,7 @@ src/
   audio/              AudioEngine (WebAudio sintetizado)
   data/aircraft.js    Catálogo de 16 aeronaves y física
   game/               Cámara, piloto y vista previa del Hangar
-  input/              Mapeo y calibración de mando/emisora (Gamepad API)
+  input/              Mapeo y calibración de mando/emisora (Gamepad API) y controles de teclado/personaje
   sim/                Física de vuelo (aviones, drones, colisiones)
   ui/                 Paneles de Hangar, Mando, Cámara y HUD
   world/              Mundo procedural y modelos 3D de las aeronaves
