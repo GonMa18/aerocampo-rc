@@ -686,7 +686,10 @@ input[type="range"]::-moz-range-thumb {
 
 /* Configuración (menú del inicio): panel angular con rejilla, pestaña de sección y botones biselados. */
 .modal-settings {
-  width: min(560px, 100%); border-radius: 0;
+  width: min(560px, 100%);
+  /* Tamaño fijo: si el contenido crece, se desliza dentro del cuerpo. */
+  height: min(640px, calc(100vh - 100px));
+  border-radius: 0;
   border: none;
   /* Fondo de la referencia: azul marino plano con trama diagonal fina. */
   background:
@@ -765,7 +768,7 @@ input[type="range"]::-moz-range-thumb {
   box-shadow: 0 0 6px rgba(255, 255, 255, 0.8);
 }
 .settings-tab:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
-.settings-body { display: flex; flex-direction: column; gap: 10px; padding: 16px 20px 6px; min-height: 288px; }
+.settings-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 16px 20px 6px; }
 .settings-pane { display: flex; flex-direction: column; gap: 8px; }
 .settings-section {
   display: flex; align-items: center; gap: 10px;
@@ -928,9 +931,9 @@ input.settings-range[type="range"]:focus-visible { outline: 2px solid rgba(34, 2
 .settings-btn:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
 
 /* Scrollbars */
-.hangar-list, .hangar-detail, .help-body, .ctrl-body { scrollbar-width: thin; scrollbar-color: rgba(148, 197, 255, 0.25) transparent; }
-.hangar-list::-webkit-scrollbar, .hangar-detail::-webkit-scrollbar, .help-body::-webkit-scrollbar, .ctrl-body::-webkit-scrollbar { width: 8px; }
-.hangar-list::-webkit-scrollbar-thumb, .hangar-detail::-webkit-scrollbar-thumb, .help-body::-webkit-scrollbar-thumb, .ctrl-body::-webkit-scrollbar-thumb { background: rgba(148, 197, 255, 0.22); border-radius: 999px; }
+.hangar-list, .hangar-detail, .help-body, .ctrl-body, .settings-body { scrollbar-width: thin; scrollbar-color: rgba(148, 197, 255, 0.25) transparent; }
+.hangar-list::-webkit-scrollbar, .hangar-detail::-webkit-scrollbar, .help-body::-webkit-scrollbar, .ctrl-body::-webkit-scrollbar, .settings-body::-webkit-scrollbar { width: 8px; }
+.hangar-list::-webkit-scrollbar-thumb, .hangar-detail::-webkit-scrollbar-thumb, .help-body::-webkit-scrollbar-thumb, .ctrl-body::-webkit-scrollbar-thumb, .settings-body::-webkit-scrollbar-thumb { background: rgba(148, 197, 255, 0.22); border-radius: 999px; }
 
 /* Hangar */
 .modal-hangar { height: min(780px, calc(100vh - 100px)); }
