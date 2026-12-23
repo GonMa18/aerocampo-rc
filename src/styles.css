@@ -878,17 +878,17 @@ input.settings-range[type="range"]:focus-visible { outline: 2px solid rgba(34, 2
   border: 1px solid rgba(170, 205, 235, 0.5);
   border-radius: 7px;
   clip-path: none;
-  transform: skewX(-8deg);
+  transform: skewX(-18deg);
 }
 .settings-btn.reset { margin-right: auto; padding: 11px 26px; letter-spacing: 0.04em; }
-.settings-btn.ghost .btn-label, .settings-btn.reset .btn-label { display: inline-block; transform: skewX(8deg); }
+.settings-btn.ghost .btn-label, .settings-btn.reset .btn-label { display: inline-block; transform: skewX(18deg); }
 .settings-btn.ghost::before, .settings-btn.reset::before {
   content: ""; position: absolute; inset: -1px; z-index: 1; pointer-events: none;
   background:
-    linear-gradient(#22d3ee, #22d3ee) left top / 30px 3px no-repeat,
-    linear-gradient(#22d3ee, #22d3ee) left top / 3px 18px no-repeat,
-    linear-gradient(#22d3ee, #22d3ee) right bottom / 30px 3px no-repeat,
-    linear-gradient(#22d3ee, #22d3ee) right bottom / 3px 18px no-repeat;
+    linear-gradient(#22d3ee, #22d3ee) left top / 16px 3px no-repeat,
+    linear-gradient(#22d3ee, #22d3ee) left top / 3px 16px no-repeat,
+    linear-gradient(#22d3ee, #22d3ee) right bottom / 16px 3px no-repeat,
+    linear-gradient(#22d3ee, #22d3ee) right bottom / 3px 16px no-repeat;
 }
 .settings-btn.ghost:hover, .settings-btn.reset:hover {
   color: #fff;
