@@ -685,7 +685,7 @@ input[type="range"]::-moz-range-thumb {
 /* Configuración (menú del inicio): panel angular con rejilla, pestaña de sección y botones biselados. */
 .modal-settings {
   width: min(560px, 100%); border-radius: 0;
-  border: 1px solid rgba(34, 211, 238, 0.3);
+  border: none;
   /* Fondo de la referencia: azul marino plano con trama diagonal fina. */
   background:
     repeating-linear-gradient(-58deg, rgba(148, 197, 255, 0.05) 0 1.5px, transparent 1.5px 8px),
@@ -874,7 +874,7 @@ input.settings-range[type="range"]:focus-visible { outline: 2px solid rgba(34, 2
 .settings-btn.ghost, .settings-btn.reset {
   color: #eef7ff;
   background: #0e2033;
-  border: 1px solid rgba(170, 205, 235, 0.5);
+  border: none;
   border-radius: 4px;
   clip-path: none;
   transform: skewX(-18deg);
@@ -882,20 +882,19 @@ input.settings-range[type="range"]:focus-visible { outline: 2px solid rgba(34, 2
 .settings-btn.reset { margin-right: auto; padding: 11px 26px; letter-spacing: 0.04em; }
 .settings-btn.ghost .btn-label, .settings-btn.reset .btn-label { display: inline-block; transform: skewX(18deg); }
 .settings-btn.ghost::before, .settings-btn.reset::before {
-  content: ""; position: absolute; top: -1px; left: -1px; z-index: 1; pointer-events: none;
+  content: ""; position: absolute; top: 0; left: 0; z-index: 1; pointer-events: none;
   width: 28px; height: 13px;
   border-top: 3px solid #22d3ee; border-left: 3px solid #22d3ee;
   border-top-left-radius: 4px;
 }
 .settings-btn.ghost::after, .settings-btn.reset::after {
-  content: ""; position: absolute; right: -1px; bottom: -1px; z-index: 1; pointer-events: none;
+  content: ""; position: absolute; right: 0; bottom: 0; z-index: 1; pointer-events: none;
   width: 28px; height: 13px;
   border-bottom: 3px solid #22d3ee; border-right: 3px solid #22d3ee;
   border-bottom-right-radius: 4px;
 }
 .settings-btn.ghost:hover, .settings-btn.reset:hover {
   color: #fff;
-  border-color: rgba(34, 211, 238, 0.85);
   background: #132a42;
 }
 .settings-btn.primary {
