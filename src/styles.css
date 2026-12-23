@@ -346,7 +346,7 @@ input.top-vol[type="range"].muted { filter: grayscale(1); opacity: 0.55; }
   font: 900 clamp(30px, 4.6vw, 58px)/1.02 var(--font);
   font-style: italic; text-transform: uppercase; text-align: left; letter-spacing: 0.01em;
   color: rgba(226, 240, 252, 0.78);
-  transition: color 0.15s, background 0.15s, transform 0.25s ease, filter 0.25s ease, clip-path 0.35s ease;
+  transition: color 0.15s, background 0.15s, transform 0.25s ease;
 }
 .menu-item:not(.primary):hover { color: #fff; }
 .menu-item.primary {
@@ -361,12 +361,8 @@ input.top-vol[type="range"].muted { filter: grayscale(1); opacity: 0.55; }
   clip-path: polygon(0 0, 100% 0, calc(100% - 40px) 100%, 0 100%);
   filter: drop-shadow(0 10px 28px rgba(249, 115, 22, 0.32));
 }
-/* Al pasar el ratón, el borde inclinado se acentúa además de deslizarse el banner. */
-.menu-item.primary:hover {
-  transform: translateX(10px);
-  clip-path: polygon(0 0, 100% 0, calc(100% - 58px) 100%, 0 100%);
-  filter: drop-shadow(0 10px 36px rgba(249, 115, 22, 0.55));
-}
+/* Al pasar el ratón solo se desliza el banner. */
+.menu-item.primary:hover { transform: translateX(10px); }
 /* La etiqueta va en bloque para que, si parte en dos líneas, ambas se muevan igual. */
 .menu-label { display: block; transition: transform 0.3s ease; }
 .menu-item.primary:hover .menu-label { transform: translateX(-4px); }
