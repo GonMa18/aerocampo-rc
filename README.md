@@ -108,8 +108,8 @@ Notas para Linux:
 
 | Acción | Control |
 | --- | --- |
-| Gas, alabeo, cabeceo, guiñada | Ejes del mando (esquema automático estándar o AETR; calibrable; cabeceo invertido por defecto) o teclado: W/S gas · A/D giro · ↑/↓ cabeceo · ←/→ alabeo |
-| Teclado en la cámara desde el suelo | I/K gas · J/L giro · ↑/↓ cabeceo · ←/→ alabeo (WASD camina al personaje) |
+| Gas, alabeo, cabeceo, guiñada | Ejes del mando (esquema automático estándar o AETR; calibrable; cabeceo invertido por defecto) o teclado: W/S gas · A/D giro · ↑/↓ cabeceo (invertido) · ←/→ alabeo |
+| Teclado en la cámara desde el suelo | I/K gas · J/L giro · ↑/↓ cabeceo (invertido) · ←/→ alabeo (WASD camina al personaje) |
 | Cambiar cámara (3.ª persona / FPV / suelo) | `C` o botón `B` del mando |
 | Cámara desde el suelo (cabeza del piloto; WASD mueve al personaje y la cámara le sigue; `G` otra vez vuelve a 3.ª persona) | `G` |
 | Ajustar FOV de la cámara FPV | Eje 4 (centrado = no toca) o panel Cámara |
