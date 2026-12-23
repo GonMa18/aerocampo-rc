@@ -16,6 +16,7 @@ import { METERS_PER_UNIT } from './utils/units.js';
 import { $, $$, esc, categoryLabel, shortPadName } from './ui/dom.js';
 import { Toasts } from './ui/Toasts.js';
 import { Hud } from './ui/Hud.js';
+import { AnalogFX } from './game/AnalogFX.js';
 import { CameraPanel } from './ui/CameraPanel.js';
 import { Hangar } from './ui/Hangar.js';
 import { ControllerPanel } from './ui/ControllerPanel.js';
@@ -186,6 +187,8 @@ const input = new Input(storage);
 const audio = new AudioEngine();
 const toasts = new Toasts($('#toasts'));
 const hud = new Hud(world);
+// Efecto de señal analógica FPV: dibuja sobre un canvas la pérdida de señal real (bandas, tearing, chroma).
+const analogFX = new AnalogFX($('#analog-fx-canvas'), ui.canvas, hud);
 
 const feedback = (kind) => {
   if (kind === 'click') audio.click();
@@ -1599,6 +1602,11 @@ function frame(now) {
   }
 
   renderer.render(scene, camera);
+  analogFX.update(dt, {
+    active: rig.fpvAnalogActive && !(mode === 'flight' && physics?.crashed),
+    level: rig.fpvStatic,
+    rainbow: rig.fpvRainbow,
+  });
   input.endFrame();
 }
 
