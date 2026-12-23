@@ -745,28 +745,52 @@ input[type="range"]::-moz-range-thumb {
 .modal-settings .modal-close:hover::after { opacity: 1; }
 .modal-settings .modal-close:hover::before { transform: translate(4px, -4px); }
 .modal-settings .modal-close:hover .modal-close-x { transform: skewX(8deg) translate(4px, -4px); }
-.settings-tabs { display: flex; gap: 4px; padding: 14px 20px 0; }
-/* Pestañas: rectángulos redondeados con icono; la activa naranja con línea luminosa abajo. */
+/* Pestañas: mismo estilo que los botones (caja oscura + L al hover). Se abren por abajo y se
+   apoyan en una línea horizontal común; la sección activa se pinta de naranja y tapa la línea. */
+.settings-tabs {
+  display: flex; gap: 6px; padding: 14px 20px 0;
+  border-bottom: 1px solid rgba(148, 197, 255, 0.3);
+}
 .settings-tab {
+  position: relative; z-index: 0; margin-bottom: -1px;
   display: inline-flex; align-items: center; gap: 8px;
-  padding: 9px 18px; border-radius: 5px; cursor: pointer;
-  border: 1px solid rgba(148, 197, 255, 0.45);
-  background: #16293d;
-  color: #d8e9fb;
+  padding: 9px 18px; cursor: pointer;
+  border: 0; border-radius: 2px 2px 0 0;
+  background: transparent; color: #eaf4ff;
   font: 900 12px/1 var(--font); font-style: italic; text-transform: uppercase; letter-spacing: 0.08em;
+  transform: skewX(-8deg);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
 }
+.settings-tab .btn-label, .settings-tab .tab-icon { display: inline-block; transform: skewX(8deg); transition: transform 0.1s ease; }
 .settings-tab .tab-icon { width: 15px; height: 15px; flex: none; }
-.settings-tab.active {
-  position: relative;
-  background: linear-gradient(180deg, #ff9d2e, #f47b00);
-  border-color: #ffb95e; color: #221304;
+.settings-tab::after {
+  content: ""; position: absolute; inset: 0 0 -1px 0; z-index: -2; pointer-events: none;
+  background:
+    linear-gradient(#22d3ee, #22d3ee) left bottom / 5px 100% no-repeat,
+    linear-gradient(#22d3ee, #22d3ee) left bottom / 100% 5px no-repeat;
+  border-radius: 2px 2px 0 0;
+  opacity: 0; transition: opacity 0.1s ease;
 }
-.settings-tab.active::after {
-  content: ""; position: absolute; left: 8px; right: 8px; bottom: 3px; height: 2px;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0), #fff 30%, #fff 70%, rgba(255, 255, 255, 0));
-  border-radius: 2px; opacity: 0.9;
-  box-shadow: 0 0 6px rgba(255, 255, 255, 0.8);
+.settings-tab::before {
+  content: ""; position: absolute; inset: 0 0 -1px 0; z-index: -1; pointer-events: none;
+  background: #16293d;
+  border-radius: 2px 2px 0 0;
+  transition: transform 0.1s ease;
 }
+.settings-tab:hover { color: #fff; }
+.settings-tab:hover::after { opacity: 1; }
+.settings-tab:hover::before { transform: translate(4px, -4px); }
+.settings-tab:hover .btn-label, .settings-tab:hover .tab-icon { transform: skewX(8deg) translate(4px, -4px); }
+.settings-tab:active::after { opacity: 0; }
+.settings-tab:active::before { transform: none; }
+.settings-tab:active .btn-label, .settings-tab:active .tab-icon { transform: skewX(8deg); }
+.settings-tab.active { color: #221304; text-shadow: none; }
+.settings-tab.active::after { opacity: 0; }
+.settings-tab.active::before { transform: none; background: #f98200; }
+.settings-tab.active:hover { color: #221304; }
+.settings-tab.active:hover::before { transform: none; background: #ffa333; }
+.settings-tab.active:hover .btn-label, .settings-tab.active:hover .tab-icon { transform: skewX(8deg); }
+.settings-tab.active:active::before { transform: translateY(1px); }
 .settings-tab:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
 .settings-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 16px 20px 6px; }
 .settings-pane { display: flex; flex-direction: column; gap: 8px; }
