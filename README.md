@@ -2,7 +2,7 @@
 
 Simulador de vuelo RC en el navegador hecho con **Three.js** y **Vite** (JavaScript puro, sin frameworks, modelos procedurales). Incluye 16 aeronaves (8 aviones y 8 drones), pista de 540 m, lago, circuito FPV, HUD/OSD, Hangar, cámara FPV a bordo con FOV e inclinación por aeronave y soporte de mando o emisora RC mediante la Gamepad API.
 
-La aeronave por defecto es la **Vulture**, un ala volante réplica del Flightory Stallion (doble motor tractor, winglets y cola en V).
+La aeronave por defecto es la **Vulture**, un ala volante VTOL réplica del Flightory Stallion (doble motor tractor, hélice de sustentación en el boom de cola, winglets y cola en V). Puede volar como avión (**FW**, ala fija) o como dron (**MR**, multirrotor) y cambiar entre ambos modos en pleno vuelo. Al pasar a MR, los dos motores delanteros basculan (tilt) suavemente hasta mirar hacia arriba, igual que la hélice trasera; al volver a FW recuperan su posición horizontal.
 
 ## Requisitos
 
@@ -114,6 +114,7 @@ Notas para Linux:
 | Ajustar FOV de la cámara FPV | Eje 4 (centrado = no toca) o flechas izquierda/derecha |
 | Ajustar inclinación de la cámara FPV | Eje 5 (centrado = no toca) o flechas arriba/abajo |
 | Cambiar Estabilizado / Acro | `X`, eje 6 (posición: abajo Acro, arriba Estabilizado) o panel de vuelo; el modo se recuerda |
+| Cambiar FW / MR (solo Vulture VTOL) | `V` o eje 7 (posición: abajo MR multirrotor, arriba FW ala fija; en mandos de 7 ejes como la BETAFPV el Eje 7 lee automáticamente el interruptor B4); el modo se recuerda |
 | Reaparecer / reiniciar | `R` o botón `Y` |
 | Salir del vuelo | `Back` / `Esc` |
 
@@ -123,7 +124,7 @@ En el modal **Mando** (icono de mando en la barra superior) puedes:
 - Elegir el esquema (Automático, Mando estándar, Emisora RC AETR o Personalizado).
 - Calibrar el mando paso a paso.
 - Invertir alabeo, cabeceo o guiñada, y ajustar zona muerta y expo.
-- Asignar los **ejes extra** de FOV de cámara, inclinación de cámara y modo Estabilizado/Acro.
+- Asignar los **ejes extra** de FOV de cámara, inclinación de cámara, modo Estabilizado/Acro y modo FW/MR (VTOL). Si el mando no reporta el eje 7 (p. ej. BETAFPV en Windows, que expone 7 ejes 0–6 y manda el interruptor como B4), el Eje 7 usa automáticamente el botón configurado en **Modo FW/MR (botón)** (por defecto B4); también puedes elegir otro botón o desactivarlo.
 
 El **volumen** se ajusta en la barra superior derecha (junto al icono del altavoz), donde también está el botón de silencio. El audio se desbloquea con el primer clic o toque en la página.
 

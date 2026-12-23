@@ -53,7 +53,7 @@ function renderAxisBars(container, axes, { mini = false, roles = null, padTo = 0
 }
 
 /** Rejilla compacta con el valor analógico de todos los botones del mando. */
-function renderButtonValues(container, buttons) {
+function renderButtonValues(container, buttons, roles = null) {
   if (!container) return;
   if (!buttons || !buttons.length) {
     if (container._empty !== true) {
@@ -68,13 +68,16 @@ function renderButtonValues(container, buttons) {
     const v = typeof b.value === 'number' && Number.isFinite(b.value) ? b.value : 0;
     return b.pressed ? Math.max(v, 1) : v;
   });
-  const sig = `${vals.length}|${vals.map((v) => (v > 0.005 ? v.toFixed(2) : '0')).join(',')}`;
+  const rolesSig = roles ? Object.keys(roles).sort().map((k) => `${k}:${roles[k]}`).join(',') : '';
+  const sig = `${vals.length}|${rolesSig}|${vals.map((v) => (v > 0.005 ? v.toFixed(2) : '0')).join(',')}`;
   if (container._empty || container._sig !== sig) {
     container._empty = false;
     container._sig = sig;
-    container.innerHTML = vals.map((v, i) => (
-      `<span class="btn-chip${v > 0.02 ? ' on' : ''}" data-btn="${i}"><i>B${i}</i><b>${v.toFixed(2)}</b></span>`
-    )).join('');
+    container.innerHTML = vals.map((v, i) => {
+      const role = roles?.[i] || '';
+      const roleHTML = role ? `<span class="btn-role">${esc(role)}</span>` : '';
+      return `<span class="btn-chip${v > 0.02 ? ' on' : ''}${role ? ' has-role' : ''}" data-btn="${i}"><i>B${i}</i><b>${v.toFixed(2)}</b>${roleHTML}</span>`;
+    }).join('');
   }
 }
 
@@ -113,7 +116,10 @@ export class ControllerPanel {
     this.axisCam = $('#ctrl-axis-cam');
     this.axisCam2 = $('#ctrl-axis-cam2');
     this.axisMode = $('#ctrl-axis-mode');
+    this.axisVtol = $('#ctrl-axis-vtol');
+    this.btnVtol = $('#ctrl-btn-vtol');
     this._axisOptsKey = '';
+    this._btnOptsKey = '';
 
     this._last = { status: '', hint: '', dots: '' };
 
@@ -132,11 +138,13 @@ export class ControllerPanel {
     });
     this.modeEl.addEventListener('blur', () => this.modeEl.blur());
 
-    // Selectores de ejes extra (cámara FOV, inclinación y modo de vuelo)
+    // Selectores de ejes/botones extra (cámara FOV, inclinación, modo de vuelo y FW/MR)
     for (const [key, el] of [
       ['cameraAxis', this.axisCam],
       ['cameraAxis2', this.axisCam2],
       ['flightModeAxis', this.axisMode],
+      ['vtolAxis', this.axisVtol],
+      ['vtolButton', this.btnVtol],
     ]) {
       if (!el) continue;
       el.addEventListener('change', () => {
@@ -242,26 +250,53 @@ export class ControllerPanel {
     this.dzVal.textContent = Number(s.deadzone).toFixed(2);
     this.expoVal.textContent = Number(s.expo).toFixed(2);
     this._refreshAxisSelects(true);
+    this._refreshButtonSelect(true);
     this._refreshHint();
+  }
+
+  /** Rellena el desplegable del botón FW/MR con todos los botones posibles del mando. */
+  _refreshButtonSelect(force = false) {
+    const buttonsLen = (this.input.pad?.buttons || []).length;
+    const s = this.input.settings || {};
+    let maxIdx = Math.max(9, buttonsLen - 1);
+    const n = Number(s.vtolButton);
+    if (Number.isFinite(n) && n > maxIdx) maxIdx = n;
+    const count = Math.max(buttonsLen, maxIdx + 1, 10);
+    const key = `${buttonsLen}|${count}`;
+    if (!force && this._btnOptsKey === key) return;
+    this._btnOptsKey = key;
+    if (!this.btnVtol) return;
+    const raw = s.vtolButton;
+    const cur = raw === undefined || raw === null ? 4 : Number(raw);
+    let html = '<option value="-1">Ninguno</option>';
+    for (let i = 0; i < count; i++) {
+      html += `<option value="${i}">Botón B${i}${i >= buttonsLen ? ' (sin señal)' : ''}</option>`;
+    }
+    this.btnVtol.innerHTML = html;
+    this.btnVtol.value = Number.isFinite(cur) && cur >= 0 && cur < count ? String(cur) : '-1';
   }
 
   /** Rellena los desplegables de ejes extra con todos los ejes posibles del mando. */
   _refreshAxisSelects(force = false) {
     const axesLen = (this.input.axes || []).length;
+    const buttonsLen = (this.input.pad?.buttons || []).length;
     const s = this.input.settings || {};
+    const rawFallbackBtn = Number(s.vtolButton);
+    const fallbackBtn = Number.isFinite(rawFallbackBtn) && rawFallbackBtn >= 0 ? rawFallbackBtn : -1;
     let maxIdx = Math.max(9, axesLen - 1);
-    for (const k of ['cameraAxis', 'cameraAxis2', 'flightModeAxis']) {
+    for (const k of ['cameraAxis', 'cameraAxis2', 'flightModeAxis', 'vtolAxis']) {
       const n = Number(s[k]);
       if (Number.isFinite(n) && n > maxIdx) maxIdx = n;
     }
     const count = Math.max(axesLen, maxIdx + 1, 10);
-    const key = `${axesLen}|${count}`;
+    const key = `${axesLen}|${buttonsLen}|${fallbackBtn}|${count}`;
     if (!force && this._axisOptsKey === key) return;
     this._axisOptsKey = key;
     const defs = [
       ['cameraAxis', this.axisCam, 4],
       ['cameraAxis2', this.axisCam2, 5],
       ['flightModeAxis', this.axisMode, 6],
+      ['vtolAxis', this.axisVtol, 7],
     ];
     for (const [k, el, def] of defs) {
       if (!el) continue;
@@ -269,7 +304,17 @@ export class ControllerPanel {
       const cur = raw === undefined || raw === null ? def : Number(raw);
       let html = '<option value="-1">Ninguno</option>';
       for (let i = 0; i < count; i++) {
-        html += `<option value="${i}">Eje ${i}${i >= axesLen ? ' (sin señal)' : ''}</option>`;
+        let suffix = '';
+        if (i >= axesLen) {
+          // El eje FW/MR por defecto (7) usa el botón configurado como eje virtual si el mando
+          // no reporta ese eje (p. ej. BETAFPV: 7 ejes 0-6 + interruptor en B4).
+          if (k === 'vtolAxis' && i === 7 && fallbackBtn >= 0 && fallbackBtn < Math.max(buttonsLen, 10)) {
+            suffix = fallbackBtn >= buttonsLen ? ' (sin señal)' : ` (B${fallbackBtn})`;
+          } else {
+            suffix = ' (sin señal)';
+          }
+        }
+        html += `<option value="${i}">Eje ${i}${suffix}</option>`;
       }
       el.innerHTML = html;
       el.value = Number.isFinite(cur) && cur >= 0 && cur < count ? String(cur) : '-1';
@@ -374,6 +419,7 @@ export class ControllerPanel {
 
     // Barras y controles: todos los ejes reportados + los configurados aunque no lleguen
     this._refreshAxisSelects();
+    this._refreshButtonSelect();
     const s = input.settings || {};
     const roles = {};
     const addRole = (key, label) => {
@@ -383,10 +429,26 @@ export class ControllerPanel {
     addRole('cameraAxis', 'FOV');
     addRole('cameraAxis2', 'ÁNG');
     addRole('flightModeAxis', 'MODO');
+    addRole('vtolAxis', 'FW/MR');
     const roleIdxs = Object.keys(roles).map(Number);
     const padTo = roleIdxs.length ? Math.max(...roleIdxs) + 1 : 0;
-    renderAxisBars(this.axisBars, axes, { roles, padTo });
-    renderButtonValues(this.axisButtons, input.pad?.buttons || []);
+    // Eje virtual FW/MR: si el mando no reporta el eje configurado (p. ej. Eje 7 en BETAFPV),
+    // muestra en esa barra el valor del botón sustituto (pulsado = +1 MR, suelto = -1 FW).
+    const axesView = Array.from(axes);
+    const vtolAxisIdx = Number(s.vtolAxis ?? 7);
+    const vtolBtnIdx = Number(s.vtolButton ?? 4);
+    if (Number.isFinite(vtolAxisIdx) && vtolAxisIdx >= axesView.length && vtolAxisIdx >= 0
+        && Number.isFinite(vtolBtnIdx) && vtolBtnIdx >= 0) {
+      const b = input.pad?.buttons?.[vtolBtnIdx];
+      if (b) {
+        while (axesView.length < vtolAxisIdx) axesView.push(0);
+        axesView[vtolAxisIdx] = (b.pressed || Number(b.value ?? 0) > 0.5) ? 1 : -1;
+      }
+    }
+    renderAxisBars(this.axisBars, axesView, { roles, padTo });
+    const btnRoles = {};
+    if (Number.isFinite(vtolBtnIdx) && vtolBtnIdx >= 0) btnRoles[vtolBtnIdx] = 'FW/MR';
+    renderButtonValues(this.axisButtons, input.pad?.buttons || [], btnRoles);
     const c = input.controls || { throttle: 0, roll: 0, pitch: 0, yaw: 0 };
     const thr = `${Math.round(clamp(c.throttle, 0, 1) * 100)}%`;
     if (this.ctl.thr.textContent !== thr) this.ctl.thr.textContent = thr;

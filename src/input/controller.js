@@ -46,6 +46,8 @@ export const DEFAULT_CONTROLLER_SETTINGS = {
   cameraAxis: 4, // axis for camera FOV adjustment (down/up)
   cameraAxis2: 5, // axis for camera angle adjustment (down/up)
   flightModeAxis: 6, // position channel for stabilized <-> acro mode
+  vtolAxis: 7, // position channel for FW (fixed wing) <-> MR (multirotor) on VTOL aircraft
+  vtolButton: 4, // button channel for FW/MR (many pads expose the switch as button B4)
 };
 
 function clonePreset(p) {
@@ -87,6 +89,8 @@ export function buildMapping(settings = {}, gp = null) {
   base.cameraAxis = s.cameraAxis;
   base.cameraAxis2 = s.cameraAxis2;
   base.flightModeAxis = s.flightModeAxis;
+  base.vtolAxis = s.vtolAxis;
+  base.vtolButton = s.vtolButton;
   return base;
 }
 
@@ -117,6 +121,42 @@ export function resolveFlightModeChannel({ axis = null } = {}, prev = null) {
     changedBy = 'axis';
   }
   return { mode, axisState, changedBy };
+}
+
+/**
+ * Resolve the FW/MR (fixed-wing / multirotor) VTOL position channel.
+ *
+ * Axis:
+ *  - axis > 0.5  => 'mr'  (multirrotor / dron)
+ *  - axis < -0.5 => 'fw'  (ala fija / avión)
+ *  - otherwise 'center' (no action)
+ * Button (for pads like the BETAFPV where the physical switch shows up as B4):
+ *  - pressed/value > 0.5 => 'mr'
+ *  - released             => 'fw'
+ *
+ * Like resolveFlightModeChannel, it only triggers when the channel changes since
+ * `prev`, so the saved mode is never overridden every frame. If button and axis
+ * change on the same frame, the button wins.
+ */
+export function resolveVtolChannel({ axis = null, button = null } = {}, prev = null) {
+  const axisState = typeof axis === 'number' && Number.isFinite(axis)
+    ? (axis > 0.5 ? 'mr' : axis < -0.5 ? 'fw' : 'center')
+    : null;
+  const buttonState = typeof button === 'number' && Number.isFinite(button)
+    ? (button > 0.5 ? 'mr' : 'fw')
+    : null;
+  if (!prev) return { mode: null, axisState, buttonState, changedBy: null };
+
+  let mode = null;
+  let changedBy = null;
+  if (buttonState !== null && buttonState !== (prev.buttonState ?? null)) {
+    mode = buttonState;
+    changedBy = 'button';
+  } else if (axisState && axisState !== 'center' && prev.axisState && axisState !== prev.axisState) {
+    mode = axisState;
+    changedBy = 'axis';
+  }
+  return { mode, axisState, buttonState, changedBy };
 }
 
 export function normalizeThrottle(raw, throttle) {

@@ -491,6 +491,7 @@ input[type="range"]::-moz-range-thumb {
   white-space: nowrap; transition: all 0.2s ease;
 }
 .mode-chip.acro { background: rgba(251, 146, 60, 0.2); border-color: rgba(251, 146, 60, 0.52); color: #fed7aa; }
+.mode-chip.mr { background: rgba(56, 189, 248, 0.2); border-color: rgba(56, 189, 248, 0.52); color: #bae6fd; }
 
 .hud-ground {
   position: absolute; top: 166px; left: 50%; transform: translateX(-50%);
@@ -826,6 +827,11 @@ input[type="range"]::-moz-range-thumb {
 .btn-chip b { font-weight: 600; color: var(--muted); }
 .btn-chip.on { border-color: rgba(34, 211, 238, 0.55); background: rgba(34, 211, 238, 0.12); color: #d9f7ff; }
 .btn-chip.on b { color: #67e8f9; }
+.btn-chip.has-role { flex-wrap: wrap; row-gap: 2px; border-color: rgba(34, 211, 238, 0.4); background: rgba(34, 211, 238, 0.07); }
+.btn-chip .btn-role {
+  flex: 1 0 100%; order: 5; font-size: 7px; font-weight: 800; line-height: 1;
+  letter-spacing: 0.04em; color: #8be9fb; text-align: left;
+}
 .btn-empty { font-size: 11px; color: var(--dim); }
 .axis-map-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
 .axis-map-field > span { display: block; margin-bottom: 4px; font-size: 10px; font-weight: 700; color: var(--muted); }

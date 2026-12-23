@@ -8,6 +8,7 @@ import {
   PRESET_DEFS,
   DEFAULT_CONTROLLER_SETTINGS,
   resolveFlightModeChannel,
+  resolveVtolChannel,
 } from '../src/input/controller.js';
 
 const gp = (axes, mapping = 'standard') => ({ axes, mapping });
@@ -128,4 +129,101 @@ test('resolveFlightModeChannel: axis position changes, center ignored, no repeat
   const up = resolveFlightModeChannel({ axis: 1 }, { axisState: 'center' });
   assert.equal(up.mode, 'acro');
   assert.equal(up.changedBy, 'axis');
+});
+
+test('VTOL axis: default axis 7, configurable in mapping', () => {
+  assert.equal(DEFAULT_CONTROLLER_SETTINGS.vtolAxis, 7);
+  const m = buildMapping(DEFAULT_CONTROLLER_SETTINGS, gp([], 'standard'));
+  assert.equal(m.vtolAxis, 7);
+  const custom = buildMapping({ mode: 'rc', vtolAxis: 5 }, gp([], ''));
+  assert.equal(custom.vtolAxis, 5);
+  const disabled = buildMapping({ mode: 'auto', vtolAxis: -1 }, gp([], ''));
+  assert.equal(disabled.vtolAxis, -1);
+});
+
+test('resolveVtolChannel: position channel FW <-> MR, center ignored, no repeats', () => {
+  // First observation only sets baseline.
+  const init = resolveVtolChannel({ axis: 1 }, null);
+  assert.equal(init.mode, null);
+  assert.equal(init.axisState, 'mr');
+
+  // Same position => no repeated switching.
+  const still = resolveVtolChannel({ axis: 1 }, { axisState: init.axisState });
+  assert.equal(still.mode, null);
+
+  // Moving the axis up switches to fixed wing.
+  const fw = resolveVtolChannel({ axis: -1 }, { axisState: 'mr' });
+  assert.equal(fw.mode, 'fw');
+  assert.equal(fw.changedBy, 'axis');
+
+  // Center does nothing.
+  const center = resolveVtolChannel({ axis: 0 }, { axisState: 'fw' });
+  assert.equal(center.mode, null);
+  assert.equal(center.axisState, 'center');
+
+  // Moving down switches to multirotor.
+  const mr = resolveVtolChannel({ axis: 1 }, { axisState: 'center' });
+  assert.equal(mr.mode, 'mr');
+  assert.equal(mr.changedBy, 'axis');
+
+  // No signal / unmapped axis is ignored.
+  const none = resolveVtolChannel({ axis: null }, { axisState: 'mr' });
+  assert.equal(none.mode, null);
+  assert.equal(none.axisState, null);
+});
+
+test('VTOL button: default B4, configurable in mapping and disableable', () => {
+  assert.equal(DEFAULT_CONTROLLER_SETTINGS.vtolButton, 4);
+  const m = buildMapping(DEFAULT_CONTROLLER_SETTINGS, gp([], 'standard'));
+  assert.equal(m.vtolButton, 4);
+  const custom = buildMapping({ mode: 'rc', vtolButton: 5 }, gp([], ''));
+  assert.equal(custom.vtolButton, 5);
+  const disabled = buildMapping({ mode: 'auto', vtolButton: -1 }, gp([], ''));
+  assert.equal(disabled.vtolButton, -1);
+});
+
+test('resolveVtolChannel: button channel works as FW/MR position switch (B4)', () => {
+  // First observation sets baseline only (released = fixed wing).
+  const init = resolveVtolChannel({ axis: null, button: 0 }, null);
+  assert.equal(init.mode, null);
+  assert.equal(init.buttonState, 'fw');
+
+  // Holding released does not repeat.
+  const still = resolveVtolChannel({ axis: null, button: 0 }, { axisState: null, buttonState: 'fw' });
+  assert.equal(still.mode, null);
+
+  // Pressing the button switches to multirotor.
+  const pressed = resolveVtolChannel({ axis: null, button: 1 }, { axisState: null, buttonState: 'fw' });
+  assert.equal(pressed.mode, 'mr');
+  assert.equal(pressed.changedBy, 'button');
+
+  // Staying pressed does nothing.
+  const held = resolveVtolChannel({ axis: null, button: 1 }, { axisState: null, buttonState: 'mr' });
+  assert.equal(held.mode, null);
+
+  // Releasing returns to fixed wing.
+  const released = resolveVtolChannel({ axis: null, button: 0 }, { axisState: null, buttonState: 'mr' });
+  assert.equal(released.mode, 'fw');
+  assert.equal(released.changedBy, 'button');
+
+  // Axis change still works while the button stays put.
+  const axisMove = resolveVtolChannel(
+    { axis: -1, button: 1 },
+    { axisState: 'mr', buttonState: 'mr' },
+  );
+  assert.equal(axisMove.mode, 'fw');
+  assert.equal(axisMove.changedBy, 'axis');
+
+  // If button and axis change together, the button wins.
+  const both = resolveVtolChannel(
+    { axis: -1, button: 1 },
+    { axisState: 'mr', buttonState: 'fw' },
+  );
+  assert.equal(both.mode, 'mr');
+  assert.equal(both.changedBy, 'button');
+
+  // No button signal is ignored.
+  const none = resolveVtolChannel({ axis: null, button: null }, { axisState: 'mr', buttonState: 'mr' });
+  assert.equal(none.mode, null);
+  assert.equal(none.buttonState, null);
 });

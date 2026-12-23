@@ -889,7 +889,10 @@ function buildVulture(p) {
 
   // ------------------------------------------------------------------
   // Góndolas motoras sobre el borde de ataque (x≈±0.228, hélice 7" = 0.066)
+  // Cada motor+hélice va en un grupo "tilt" que pivota sobre el morro de la
+  // góndola: 0° = mirando al frente (FW), +90° = mirando hacia arriba (MR).
   // ------------------------------------------------------------------
+  const tiltGroups = [];
   for (const s of [1, -1]) {
     const bx = s * 0.228;
     const podY = 0.036;
@@ -901,15 +904,23 @@ function buildVulture(p) {
     latheZ(g, podProfile, bx, podY, p.primary, 1.0, 0.94, 20);
     // soporte bajo la góndola hasta el borde de ataque
     box(g, 0.015, 0.020, 0.048, bx, 0.026, -0.143, p.primary);
-    // anillo claro de montaje del motor
-    rodZ(g, -0.200, -0.186, 0.0138, 0.0128, bx, podY, '#aab0b6', 16);
-    // motor oscuro
-    rodZ(g, -0.213, -0.198, 0.0120, 0.0125, bx, podY, '#14171c', 14);
-    // hélice bipala de 7" (negra, con spinner oscuro)
-    props.push(addProp(g, {
-      x: bx, y: podY, z: -0.226, radius: 0.066, blades: 2,
+    // Grupo basculante: pivote en el frente de la góndola (z local 0 = z global -0.186)
+    const tilt = new THREE.Group();
+    tilt.name = s > 0 ? 'frontTiltR' : 'frontTiltL';
+    tilt.position.set(bx, podY, -0.186);
+    g.add(tilt);
+    tiltGroups.push(tilt);
+    // anillo claro de montaje del motor (local z -0.014..0)
+    rodZ(tilt, -0.014, 0, 0.0138, 0.0128, 0, 0, '#aab0b6', 16);
+    // motor oscuro (local z -0.027..-0.012)
+    rodZ(tilt, -0.027, -0.012, 0.0120, 0.0125, 0, 0, '#14171c', 14);
+    // hélice bipala de 7" (negra, con spinner oscuro), en z local -0.040
+    const frontProp = addProp(tilt, {
+      x: 0, y: 0, z: -0.040, radius: 0.066, blades: 2,
       color: '#15181c', spinnerColor: '#1d2229', width: 0.17,
-    }));
+    });
+    frontProp.name = s > 0 ? 'frontPropR' : 'frontPropL';
+    props.push(frontProp);
   }
 
   // ------------------------------------------------------------------
@@ -996,10 +1007,37 @@ function buildVulture(p) {
   });
   ventral.rotation.z = -Math.PI / 2;
 
+  // ------------------------------------------------------------------
+  // Tercer rotor VTOL: hélice de sustentación en la parte negra que une
+  // el boom con la cola en V, en el centro y mirando hacia arriba.
+  // ------------------------------------------------------------------
+  const liftX = 0, liftZ = 0.174;
+  // abrazadera gris en el centro del tramo visible del boom negro
+  rodZ(g, 0.162, 0.186, 0.0136, 0.0136, liftX, boomY, p.primary, 18);
+  rodZ(g, 0.1655, 0.1685, 0.0146, 0.0146, liftX, boomY, p.secondary, 18);
+  rodZ(g, 0.1795, 0.1825, 0.0146, 0.0146, liftX, boomY, p.secondary, 18);
+  // soporte vertical compacto sobre la abrazadera
+  const liftPylon = addFin(g, {
+    height: 0.042, chord: 0.040, tipChord: 0.028, sweep: 0.004, thickness: 0.018,
+    x: liftX, y: -0.002, z: liftZ, color: p.secondary,
+  });
+  liftPylon.name = 'tailLiftPylon';
+  // anillo claro de montaje y motor oscuro
+  cyl(g, 0.0140, 0.0140, 0.008, liftX, 0.041, liftZ, '#aab0b6', null, 16);
+  cyl(g, 0.0115, 0.0125, 0.024, liftX, 0.055, liftZ, '#14171c', null, 16);
+  // hélice bipala de 7" en horizontal (eje de giro vertical)
+  const liftProp = addProp(g, {
+    x: liftX, y: 0.079, z: liftZ, radius: 0.066, blades: 2,
+    color: '#15181c', spinnerColor: '#1d2229', width: 0.17,
+  });
+  liftProp.name = 'tailLiftProp';
+  liftProp.rotation.x = Math.PI / 2;
+  props.push(liftProp);
+
   // Escala real: envergadura 1,34 m tomando el personaje del juego (1,9775 u)
   // como 1,75 m → 1,34 / 1,75 * 1,9775 ≈ 1,514
   g.scale.setScalar(1.514);
-  const out = finish(g, props);
+  const out = finish(g, props, { tiltGroups });
   out.traverse((o) => {
     if ((o.isMesh && o.userData.decal) || o.isLine) o.castShadow = false;
   });
@@ -1329,6 +1367,7 @@ export function buildAircraftModel(def) {
     type: (def.physics.kind || def.type) === 'quad' ? 'quad' : 'plane',
     rotors: g.userData.rotors || [],
     spinners: g.userData.spinners || [],
+    tiltGroups: g.userData.tiltGroups || [],
   };
   g.userData.dyn = dyn;
   return g;

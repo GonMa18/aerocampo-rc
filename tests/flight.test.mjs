@@ -7,9 +7,10 @@ import { AircraftPhysics } from '../src/sim/FlightModel.js';
 const flat = () => ({ y: 0.07, paved: true, water: false });
 const DT = 1 / 120;
 
-function sim(def, seconds, controls, { ground = flat, obstacle = null, pose = null } = {}) {
+function sim(def, seconds, controls, { ground = flat, obstacle = null, pose = null, vehicleMode = null } = {}) {
   const phys = new AircraftPhysics(def, ground, obstacle);
   phys.reset(pose);
+  if (vehicleMode) phys.setVehicleMode(vehicleMode);
   const c = typeof controls === 'function' ? controls : () => controls;
   for (let i = 0; i < seconds * 120 && !phys.crashed; i++) {
     phys.step(DT, c(i * DT, phys));
@@ -166,4 +167,100 @@ test('crashed aircraft freezes until reset', () => {
   const y = phys.pos.y;
   phys.step(DT, { throttle: 1, roll: 0, pitch: 0, yaw: 0 });
   assert.equal(phys.pos.y, y);
+});
+
+test('Vulture VTOL: FW by default, MR available only on VTOL aircraft; reset keeps vehicle mode', () => {
+  const vulture = AIRCRAFT_BY_ID.vulture;
+  const phys = new AircraftPhysics(vulture, flat);
+  phys.reset();
+  assert.equal(vulture.physics.vtol, true);
+  assert.equal(phys.vtol, true);
+  assert.equal(phys.vehicleMode, 'fw');
+  assert.equal(phys.activeKind, 'plane');
+  assert.equal(phys.getTelemetry().vehicleMode, 'fw');
+  assert.equal(phys.getTelemetry().vtol, true);
+
+  assert.equal(phys.setVehicleMode('mr'), true);
+  assert.equal(phys.vehicleMode, 'mr');
+  assert.equal(phys.activeKind, 'quad');
+  assert.equal(phys.getTelemetry().activeKind, 'quad');
+  assert.equal(phys.setVehicleMode('mr'), false, 'same mode is a no-op');
+  assert.equal(phys.setVehicleMode('hover'), false, 'invalid mode ignored');
+
+  phys.reset();
+  assert.equal(phys.vehicleMode, 'mr', 'reset keeps the selected VTOL mode');
+  assert.equal(phys.activeKind, 'quad');
+
+  const trainer = new AircraftPhysics(AIRCRAFT_BY_ID['sky-trainer'], flat);
+  trainer.reset();
+  assert.equal(trainer.vtol, false);
+  assert.equal(trainer.vehicleMode, null);
+  assert.equal(trainer.setVehicleMode('mr'), false);
+});
+
+test('Vulture MR: takes off vertically from the runway and hovers like a quad', () => {
+  const def = AIRCRAFT_BY_ID.vulture;
+  const lift = sim(def, 2.5, { throttle: 0.82, roll: 0, pitch: 0, yaw: 0 }, { vehicleMode: 'mr' });
+  assert.equal(lift.crashed, false, `MR takeoff crashed: ${lift.crashReason}`);
+  assert.equal(lift.onGround, false);
+  const tm = lift.getTelemetry();
+  assert.equal(tm.vehicleMode, 'mr');
+  assert.equal(tm.activeKind, 'quad');
+  assert.ok(tm.altitude > 1.5, `Vulture MR did not lift off (alt ${tm.altitude})`);
+
+  // Hover at 30 m with hover throttle should hold altitude.
+  const start = {
+    position: new THREE.Vector3(0, 30.07 + def.physics.gearHeight, 0),
+    quaternion: new THREE.Quaternion(),
+    velocity: new THREE.Vector3(),
+    enginePower: 0.5,
+    onGround: false,
+  };
+  const hover = sim(def, 3, { throttle: 0.5, roll: 0, pitch: 0, yaw: 0 }, { pose: start, vehicleMode: 'mr' });
+  assert.equal(hover.crashed, false);
+  const alt = hover.getTelemetry().altitude;
+  assert.ok(Math.abs(alt - 30) < 1.5, `Vulture MR hover drifted to ${alt} m`);
+});
+
+test('Vulture FW -> MR -> FW mid-air transition stays airborne', () => {
+  const def = AIRCRAFT_BY_ID.vulture;
+  const phys = new AircraftPhysics(def, flat);
+  const start = {
+    position: new THREE.Vector3(0, 40.07 + def.physics.gearHeight, 0),
+    quaternion: new THREE.Quaternion(),
+    velocity: new THREE.Vector3(0, 0, -15),
+    enginePower: 0.65,
+    onGround: false,
+  };
+  phys.reset(start);
+  // FW phase: cruise.
+  for (let i = 0; i < 0.8 * 120 && !phys.crashed; i++) {
+    phys.step(DT, { throttle: 0.65, roll: 0, pitch: 0, yaw: 0 });
+  }
+  assert.equal(phys.crashed, false, `FW cruise crashed: ${phys.crashReason}`);
+  assert.equal(phys.activeKind, 'plane');
+  assert.equal(phys.vehicleMode, 'fw');
+
+  // Switch to MR mid-air and hold hover-ish throttle.
+  assert.equal(phys.setVehicleMode('mr'), true);
+  assert.equal(phys.activeKind, 'quad');
+  for (let i = 0; i < 0.9 * 120 && !phys.crashed; i++) {
+    phys.step(DT, { throttle: 0.55, roll: 0, pitch: 0, yaw: 0 });
+  }
+  assert.equal(phys.crashed, false, `airborne MR hover crashed: ${phys.crashReason}`);
+  assert.equal(phys.vehicleMode, 'mr');
+  assert.ok(phys.getTelemetry().altitude > 20, 'should still be well above the ground in MR');
+
+  // Switch back to FW and power out of the transition.
+  assert.equal(phys.setVehicleMode('fw'), true);
+  assert.equal(phys.activeKind, 'plane');
+  for (let i = 0; i < 3 * 120 && !phys.crashed; i++) {
+    phys.step(DT, { throttle: 1, roll: 0, pitch: 0.15, yaw: 0 });
+  }
+  assert.equal(phys.crashed, false, `FW recovery crashed: ${phys.crashReason}`);
+  assert.equal(phys.vehicleMode, 'fw');
+  const tm = phys.getTelemetry();
+  assert.equal(tm.vehicleMode, 'fw');
+  assert.equal(tm.activeKind, 'plane');
+  assert.ok(tm.speed > 7, `FW should regain flying speed, got ${tm.speed}`);
 });

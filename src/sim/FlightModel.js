@@ -60,6 +60,10 @@ export class AircraftPhysics {
     this.def = def;
     this.params = def.physics;
     this.kind = this.params.kind || def.type;
+    // VTOL híbrido: avión de ala fija (FW) con bloque `mr` para volar como multirrotor (MR)
+    this.vtol = this.kind === 'plane' && !!this.params.mr;
+    this.vehicleMode = this.vtol ? 'fw' : null; // fw | mr | null (aviones/drones normales)
+    this.mrParams = this.vtol ? { ...this.params, ...this.params.mr } : null;
     this.groundInfoAt = groundInfoAt;
     this.obstacleAt = obstacleAt;
 
@@ -77,11 +81,17 @@ export class AircraftPhysics {
     this.stallFactor = 1;
     this.airTime = 0;
 
-    if (this.kind === 'quad') {
-      const p = this.params;
+    const qp = this.kind === 'quad' ? this.params : (this.vtol ? this.mrParams : null);
+    if (qp) {
       this.dragQuad =
-        p.dragQuad ?? (G * Math.tan(p.maxTilt)) / Math.max(1, p.maxSpeed * p.maxSpeed);
+        qp.dragQuad ?? (G * Math.tan(qp.maxTilt)) / Math.max(1, qp.maxSpeed * qp.maxSpeed);
     }
+  }
+
+  /** Tipo de física activa: 'plane' o 'quad' (para VTOL depende de vehicleMode). */
+  get activeKind() {
+    if (this.kind === 'quad') return 'quad';
+    return this.vtol && this.vehicleMode === 'mr' ? 'quad' : 'plane';
   }
 
   reset(pose = null) {
@@ -108,6 +118,23 @@ export class AircraftPhysics {
     else this.mode = 'stabilized';
   }
 
+  /**
+   * Cambia entre modo ala fija ('fw') y multirrotor ('mr') en aeronaves VTOL.
+   * Devuelve true si se ha aplicado el cambio; false si no es VTOL, el modo es
+   * inválido o ya estaba activo.
+   */
+  setVehicleMode(mode) {
+    if (!this.vtol || (mode !== 'fw' && mode !== 'mr')) return false;
+    if (this.vehicleMode === mode) return false;
+    this.vehicleMode = mode;
+    this.rates.roll = 0;
+    this.rates.pitch = 0;
+    this.rates.yaw = 0;
+    this.alpha = 0;
+    this.stallFactor = 1;
+    return true;
+  }
+
   _crash(reason) {
     if (this.crashed) return;
     this.crashed = true;
@@ -127,6 +154,7 @@ export class AircraftPhysics {
       yaw: clamp(controls.yaw ?? 0, -1, 1),
     };
     if (this.kind === 'quad') this._stepQuad(dt, c);
+    else if (this.vtol && this.vehicleMode === 'mr') this._stepQuad(dt, c, this.mrParams);
     else this._stepPlane(dt, c);
     if (!this.crashed && this.obstacleAt && this.obstacleAt(this.pos)) {
       this._crash('obstáculo');
@@ -374,8 +402,7 @@ export class AircraftPhysics {
   /* Multirotor                                                          */
   /* ------------------------------------------------------------------ */
 
-  _stepQuad(dt, c) {
-    const p = this.params;
+  _stepQuad(dt, c, p = this.params) {
     const spool = 1 - Math.exp(-(p.spoolRate ?? 12) * dt);
     this.enginePower += (c.throttle - this.enginePower) * spool;
 
@@ -441,11 +468,10 @@ export class AircraftPhysics {
     this.pos.addScaledVector(this.vel, dt);
     this.airTime += dt;
 
-    if (!this.crashed) this._resolveQuadGround(dt);
+    if (!this.crashed) this._resolveQuadGround(dt, p);
   }
 
-  _resolveQuadGround(dt) {
-    const p = this.params;
+  _resolveQuadGround(dt, p = this.params) {
     const gi = this.groundInfoAt(this.pos.x, this.pos.z);
     const floor = gi.y + p.gearHeight;
     if (this.pos.y > floor + 1e-5) {
@@ -529,6 +555,9 @@ export class AircraftPhysics {
       crashed: this.crashed,
       mode: this.mode,
       libre: this.mode === 'libre',
+      vtol: this.vtol,
+      vehicleMode: this.vehicleMode,
+      activeKind: this.activeKind,
     };
   }
 }
