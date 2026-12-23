@@ -108,6 +108,30 @@
         <span><kbd>E</kbd> volar</span>
       </div>
 
+      <!-- ============================ CAMERA PANEL ============================ -->
+      <aside id="camera-panel" class="glass panel hidden" aria-label="Ajustes de cámara">
+        <div class="panel-head">
+          <h3>Cámara</h3>
+          <button id="cam-collapse" class="icon-btn" title="Contraer o desplegar" aria-label="Contraer panel de cámara">–</button>
+        </div>
+        <div id="cam-body">
+          <p class="cam-hint" data-cam="hint"></p>
+          <div class="cam-tabs" data-cam="tabs" role="group" aria-label="Modo de cámara"></div>
+          <div class="slider-row">
+            <label for="cam-fov"><span data-cam="fovLabel">Campo visual (FOV)</span> <output data-cam="fovVal">62°</output></label>
+            <input type="range" id="cam-fov" data-cam="fov" min="35" max="110" step="1" value="62" />
+          </div>
+          <div class="slider-row">
+            <label for="cam-angle"><span data-cam="angleLabel">Elevación</span> <output data-cam="angleVal">16°</output></label>
+            <input type="range" id="cam-angle" data-cam="angle" min="-10" max="70" step="1" value="16" />
+          </div>
+          <div class="cam-foot">
+            <span class="cam-keys" data-cam="keys"></span>
+            <button data-cam="reset" type="button" class="btn tiny">Restablecer</button>
+          </div>
+        </div>
+      </aside>
+
       <!-- ============================ FLIGHT HUD ============================ -->
       <div id="hud" class="hidden" aria-hidden="true">
         <div class="hud-compass glass"><canvas id="compass" width="420" height="44"></canvas></div>
@@ -519,19 +543,19 @@
               <button id="btn-kb-reset" type="button" class="settings-btn ghost kb-reset"><span class="btn-label">Restablecer teclado</span></button>
             </div>
             <div class="settings-pane cam-pane hidden" data-pane="camera">
-              <p id="cam-hint" class="cam-hint"></p>
-              <div class="cam-tabs" id="cam-tabs" role="group" aria-label="Modo de cámara"></div>
+              <p class="cam-hint" data-cam="hint"></p>
+              <div class="cam-tabs" data-cam="tabs" role="group" aria-label="Modo de cámara"></div>
               <div class="slider-row">
-                <label for="cam-fov"><span id="cam-fov-label">Campo visual (FOV)</span> <output id="cam-fov-val">62°</output></label>
-                <input type="range" id="cam-fov" class="settings-range" min="35" max="110" step="1" value="62" />
+                <label for="set-cam-fov"><span data-cam="fovLabel">Campo visual (FOV)</span> <output data-cam="fovVal">62°</output></label>
+                <input type="range" id="set-cam-fov" data-cam="fov" class="settings-range" min="35" max="110" step="1" value="62" />
               </div>
               <div class="slider-row">
-                <label for="cam-angle"><span id="cam-angle-label">Elevación</span> <output id="cam-angle-val">16°</output></label>
-                <input type="range" id="cam-angle" class="settings-range" min="-10" max="70" step="1" value="16" />
+                <label for="set-cam-angle"><span data-cam="angleLabel">Elevación</span> <output data-cam="angleVal">16°</output></label>
+                <input type="range" id="set-cam-angle" data-cam="angle" class="settings-range" min="-10" max="70" step="1" value="16" />
               </div>
               <div class="cam-foot">
-                <span id="cam-keys" class="cam-keys"></span>
-                <button id="cam-reset" type="button" class="settings-btn ghost"><span class="btn-label">Restablecer</span></button>
+                <span class="cam-keys" data-cam="keys"></span>
+                <button data-cam="reset" type="button" class="settings-btn ghost"><span class="btn-label">Restablecer</span></button>
               </div>
             </div>
           </div>
