@@ -81,58 +81,67 @@ export class AnalogFX {
    * (tono variable por zona + tinte global suave) y se mezcla con el color de la imagen
    * real conservando su luminosidad (composición 'color' sobre el canvas, no un filtro CSS).
    */
-  _applyColorZones(ctx, w, h, s, rb, t) {
-    if (!this.maskCanvas) {
-      this.maskCanvas = document.createElement('canvas');
-      this.maskCtx = this.maskCanvas.getContext('2d');
-    }
+  _applyChroma(ctx, w, h, s, rb, t, src, sw, sh) {
+    // Mapa de brillo a baja resolución para detectar bordes/detalle (follaje, objetos)
     const mw = Math.max(40, Math.ceil(w / 10));
     const mh = Math.max(32, Math.ceil(h / 10));
-    if (this.maskCanvas.width !== mw || this.maskCanvas.height !== mh) {
-      this.maskCanvas.width = mw;
-      this.maskCanvas.height = mh;
+    if (!this.lumCanvas) {
+      this.lumCanvas = document.createElement('canvas');
+      this.lumCtx = this.lumCanvas.getContext('2d', { willReadFrequently: true });
     }
-    const mctx = this.maskCtx;
-    const img = mctx.createImageData(mw, mh);
-    const d = img.data;
-    // El área de las zonas es fija (no cambia con Arcoíris): lo que regula Arcoíris es la
-    // INTENSIDAD del cambio de color (cuánto se recolorean los píxeles de esas zonas).
-    const coverage = 0.34;
-    const threshold = 1 - coverage;
-    const baseAlpha = 0.015 + 0.08 * rb;
-    const strength = Math.min(1.05, 0.18 + 0.9 * rb);
-    // Semilla por instante: las zonas aparecen y desaparecen de golpe (sin desplazarse),
-    // muy rápido y en posiciones aleatorias distintas cada vez.
-    const seed = Math.floor(t * 18);
-    const offX = seed * 17.31;
-    const offY = seed * 9.17;
-    for (let y = 0; y < mh; y++) {
-      const ny = (y / mh) * 5;
-      for (let x = 0; x < mw; x++) {
-        const nx = (x / mw) * 7;
-        const v = this._noise(nx * 1.45 + offX, ny * 1.45 + offY);
-        // Zonas orgánicas con borde definido para que se note el cambio de color
-        const e = Math.max(0, Math.min(1, (v - threshold) / 0.07));
-        const a = Math.min(1, baseAlpha + e * strength);
-        const i = (y * mw + x) * 4;
-        d[i + 3] = Math.round(a * 255);
-        const hn = this._noise(nx * 1.3 + offX * 0.53 + 11.2, ny * 1.3 + offY * 0.53 + 4.8);
-        const hue = (hn * 360 + (Math.random() - 0.5) * 24 + 360) % 360;
-        const sat = 0.88 + 0.12 * Math.random();
-        const [r, g, b] = hslToRgb(hue / 360, sat, 0.55);
-        d[i] = r;
-        d[i + 1] = g;
-        d[i + 2] = b;
-      }
+    if (this.lumCanvas.width !== mw || this.lumCanvas.height !== mh) {
+      this.lumCanvas.width = mw;
+      this.lumCanvas.height = mh;
     }
-    mctx.putImageData(img, 0, 0);
-    ctx.save();
-    ctx.imageSmoothingEnabled = true;
-    ctx.globalCompositeOperation = 'color';
-    ctx.globalAlpha = 1;
-    ctx.drawImage(this.maskCanvas, 0, 0, w, h);
-    ctx.restore();
-    ctx.imageSmoothingEnabled = false;
+    const lctx = this.lumCtx;
+    lctx.imageSmoothingEnabled = true;
+    lctx.drawImage(src, 0, 0, mw, mh);
+    const lum = lctx.getImageData(0, 0, mw, mh).data;
+    const L = (x, y) => {
+      const cx = Math.max(0, Math.min(mw - 1, x));
+      const cy = Math.max(0, Math.min(mh - 1, y));
+      const i = (cy * mw + cx) * 4;
+      return lum[i] * 0.299 + lum[i + 1] * 0.587 + lum[i + 2] * 0.114;
+    };
+    // Aparición por rachas que evolucionan despacio: momentos con pocos cambios y momentos con más
+    const burst = 0.25 + 0.75 * this._noise(t * 0.45 + 2.7, 8.3);
+    // Velo de color general suave y cambiante (a veces se nota magenta/verdoso en toda la imagen)
+    const castHue = (this._noise(t * 0.12 + 4.4, 1.9) * 360 + 360) % 360;
+    const castA = rb * (0.04 + 0.16 * burst) * (0.5 + 0.5 * s);
+    if (castA > 0.01) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'color';
+      ctx.globalAlpha = Math.min(0.5, castA);
+      ctx.fillStyle = `hsl(${castHue.toFixed(0)}, 78%, 56%)`;
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
+    }
+    // Píxeles/esquirlas de color (chroma noise) sobre zonas con detalle o bordes, como en FPV
+    // analógico real. La barra Arcoíris regula a la vez CUÁNTO y CON QUÉ FRECUENCIA aparecen.
+    const attempts = Math.floor(rb * (90 + 700 * burst) * (0.35 + 0.65 * s));
+    for (let i = 0; i < attempts; i++) {
+      const gx = Math.floor(Math.random() * mw);
+      const gy = Math.floor(Math.random() * mh);
+      const c = L(gx, gy);
+      const edge = Math.abs(L(gx + 1, gy) - c) + Math.abs(L(gx, gy + 1) - c)
+        + Math.abs(L(gx - 1, gy) - c) + Math.abs(L(gx, gy - 1) - c);
+      if (Math.random() > Math.min(1, edge / 70)) continue;
+      const px = Math.max(0, Math.min(w - 2, ((gx + Math.random()) / mw) * w));
+      const py = Math.max(0, Math.min(h - 2, ((gy + Math.random()) / mh) * h));
+      const pw = 1 + Math.random() * 3.2;
+      const ph = 1 + Math.random() * 2.4;
+      const hue = Math.floor(Math.random() * 360);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(px, py, pw, ph);
+      ctx.clip();
+      ctx.drawImage(src, (px / w) * sw, (py / h) * sh, Math.max(1, (pw / w) * sw), Math.max(1, (ph / h) * sh), px, py, pw, ph);
+      ctx.globalCompositeOperation = 'color';
+      ctx.globalAlpha = 0.45 + 0.55 * rb * (0.4 + 0.6 * Math.random());
+      ctx.fillStyle = `hsl(${hue}, 92%, 56%)`;
+      ctx.fillRect(px, py, pw, ph);
+      ctx.restore();
+    }
   }
 
   /** Ruido de valor 2D suave (para que las zonas coloreadas formen manchas orgánicas, no cuadros sueltos). */
@@ -258,7 +267,7 @@ export class AnalogFX {
     // 0b) Cambio de color físico sobre los píxeles reales de la imagen: zonas orgánicas
     //     aleatorias que se recolorean (tono/saturación) manteniendo el brillo, más un
     //     ligero tinte general en toda la pantalla.
-    if (rb > 0.03) this._applyColorZones(ctx, w, h, s, rb, this.chromaTime);
+    if (rb > 0.03) this._applyChroma(ctx, w, h, s, rb, this.chromaTime, src, sw, sh);
 
     // 2) Generar bandas de rotura / pérdida de señal
     // Líneas finas de desgarro: muchas y repartidas por toda la imagen (no bloques aislados)
@@ -483,35 +492,6 @@ export class AnalogFX {
       }
       ctx.restore();
     }
-    // 3g) Cambios de color en píxeles pequeños y dispersos por toda la pantalla (chroma noise fino):
-    //     se copia ese trozo real de imagen y se le cambia el tono manteniendo la luminosidad.
-    if (rb > 0.03) {
-      const t = this.chromaTime;
-      const attempts = Math.floor(70 + 520 * rb * (0.4 + 0.6 * s));
-      for (let i = 0; i < attempts; i++) {
-        const nx = (rand() * 1.0) * 16 + t * 0.5;
-        const ny = (rand() * 1.0) * 12 + t * 0.35;
-        // Solo se colorean algunas zonas (envolvente suave que cambia con el tiempo)
-        const env = this._noise(nx * 1.3 + 5.3, ny * 1.3 + 1.7);
-        if (env < 1 - (0.18 + 0.55 * rb) * (0.4 + 0.6 * s)) continue;
-        const px = rand() * w;
-        const py = rand() * h;
-        const pw = 2 + rand() * 6;
-        const ph = 1 + rand() * 4;
-        const hue = Math.floor((this._noise(nx * 5.1, ny * 5.1) * 720 + rand() * 120)) % 360;
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(px, py, pw, ph);
-        ctx.clip();
-        ctx.drawImage(src, (px / w) * sw, (py / h) * sh, Math.max(1, (pw / w) * sw), Math.max(1, (ph / h) * sh), px, py, pw, ph);
-        ctx.globalCompositeOperation = 'color';
-        ctx.globalAlpha = 0.4 + 0.5 * rb * (0.5 + 0.5 * rand());
-        ctx.fillStyle = `hsl(${hue}, 90%, 57%)`;
-        ctx.fillRect(px, py, pw, ph);
-        ctx.restore();
-      }
-    }
-
     // 3f) Bandas verticales finas de desgarro/ruido ocasionales
     if (rand() < dt * (0.6 + 4 * s)) {
       const bx = rand() * w;
