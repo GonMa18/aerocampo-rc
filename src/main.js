@@ -486,18 +486,6 @@ function revertSettingsPreview() {
   generalSnapshot = null;
 }
 
-// Confirmación visible al pulsar Aplicar: un salto rápido del botón.
-let appliedTimer = 0;
-function flashApplied() {
-  const btn = ui.settingsApply;
-  if (!btn) return;
-  btn.classList.remove('applied');
-  void btn.offsetWidth; // reinicia la animación si se pulsa varias veces
-  btn.classList.add('applied');
-  clearTimeout(appliedTimer);
-  appliedTimer = setTimeout(() => btn.classList.remove('applied'), 180);
-}
-
 const pct = (v) => `${Math.round(v * 100)}%`;
 
 function setRangeFill(el) {
@@ -1318,7 +1306,6 @@ ui.settingsApply?.addEventListener('click', () => {
   saveVolumePref(audio.volume);
   generalSnapshot = { ...general, volume: audio.volume };
   audio.confirm();
-  flashApplied();
 });
 ui.settingsCancel?.addEventListener('click', () => {
   audio.click();

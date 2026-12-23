@@ -941,14 +941,10 @@ input.settings-range[type="range"]:focus-visible { outline: 2px solid rgba(34, 2
 .settings-btn.primary:hover::after { opacity: 1; }
 .settings-btn.primary:hover::before { transform: translate(4px, -4px); }
 .settings-btn.primary:hover .btn-label { transform: skewX(8deg) translate(4px, -4px); }
-.settings-btn.primary:active,
-.settings-btn.primary.applied { transform: skewX(-8deg) scale(0.94); }
-.settings-btn.primary:active::after,
-.settings-btn.primary.applied::after { opacity: 0; }
-.settings-btn.primary:active::before,
-.settings-btn.primary.applied::before { transform: none; }
-.settings-btn.primary:active .btn-label,
-.settings-btn.primary.applied .btn-label { transform: skewX(8deg); }
+.settings-btn.primary:active { transform: skewX(-8deg) scale(0.94); }
+.settings-btn.primary:active::after { opacity: 0; }
+.settings-btn.primary:active::before { transform: none; }
+.settings-btn.primary:active .btn-label { transform: skewX(8deg); }
 .settings-btn:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
 
 /* Scrollbars */
