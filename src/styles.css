@@ -710,30 +710,36 @@ input[type="range"]::-moz-range-thumb {
 }
 /* Cruz de cerrar de la referencia: cuadrado oscuro inclinado con doble borde en L naranja. */
 .modal-settings .modal-close {
-  position: relative; z-index: 0;
+  position: relative; z-index: 0; overflow: hidden;
   display: grid; place-items: center;
   width: 46px; height: 42px; padding: 0 0 4px 4px;
   border: 0; border-radius: 0; background: transparent;
-  color: #eaf4ff; font-size: 16px; font-weight: 900; line-height: 1;
+  color: #eaf4ff; font-size: 19px; font-weight: 900; line-height: 1;
   transform: skewX(-8deg);
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
 }
-.modal-settings .modal-close-x { display: inline-block; transform: skewX(8deg); }
-/* L naranja por detrás, pegada a la izquierda y abajo. */
+.modal-settings .modal-close-x {
+  display: inline-block; transform: skewX(8deg);
+  transition: transform 0.15s ease;
+}
+/* Fondo naranja que solo se muestra al pasar el ratón. */
 .modal-settings .modal-close::after {
   content: ""; position: absolute; inset: 0; z-index: -2;
   background: #f7941d;
   border-radius: 2px;
+  opacity: 0; transition: opacity 0.15s ease;
 }
-/* Cuadrado oscuro encima, desplazado arriba a la derecha, con borde claro fino. */
+/* Cuadrado oscuro encima: al hacer hover se desliza en diagonal y deja ver el naranja abajo a la izquierda. */
 .modal-settings .modal-close::before {
   content: ""; position: absolute; top: 0; right: 0; bottom: 4px; left: 4px; z-index: -1;
   background: #16293d;
   border: 1px solid rgba(190, 225, 245, 0.5);
   border-radius: 2px;
+  transition: transform 0.15s ease;
 }
-.modal-settings .modal-close:hover::after { background: #fdae45; }
-.modal-settings .modal-close:hover::before { border-color: rgba(220, 240, 252, 0.8); }
+.modal-settings .modal-close:hover::after { opacity: 1; }
+.modal-settings .modal-close:hover::before { transform: translate(2px, -2px); }
+.modal-settings .modal-close:hover .modal-close-x { transform: skewX(8deg) translate(2px, -2px); }
 .settings-tabs { display: flex; gap: 4px; padding: 14px 20px 0; }
 .settings-tab {
   padding: 7px 18px; border: 1px solid rgba(34, 211, 238, 0.35);
