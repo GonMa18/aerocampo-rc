@@ -61,6 +61,7 @@ const ui = {
   padPill: $('#pad-pill'),
   padPillText: $('#pad-pill-text'),
   splash: $('#splash'),
+  brandHome: $('#brand-home'),
   btnEnter: $('#btn-enter'),
   aircraftCard: $('#aircraft-card'),
   acCat: $('#ac-cat'),
@@ -501,6 +502,27 @@ function enterField() {
     icon: '🏁',
     duration: 4200,
   });
+}
+
+// Volver a la pantalla de inicio desde la barra superior (logo).
+function goHome() {
+  if (mode === 'intro') return;
+  if (modal) closeModal();
+  if (mode === 'flight') {
+    pilot.setFlightPose(false);
+    crashHandled = false;
+    accumulator = 0;
+    holdState.clear();
+    hud.hideCrash();
+    applyDisplayPose();
+  }
+  mode = 'intro';
+  rig.setMode('intro');
+  rig.snap();
+  applyModeUI();
+  camPanel.refresh();
+  updatePills();
+  audio.click();
 }
 
 // Guardar/Restablecer modo de vuelo persistente
@@ -1086,6 +1108,8 @@ document.addEventListener('change', (e) => {
   const t = e.target;
   if (t && (t.tagName === 'SELECT' || t.type === 'range' || t.type === 'checkbox')) t.blur();
 });
+
+ui.brandHome.addEventListener('click', goHome);
 
 ui.btnEnter.addEventListener('click', () => {
   audio.unlock();
