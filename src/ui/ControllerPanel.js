@@ -434,12 +434,12 @@ export class ControllerPanel {
     if (!w) {
       this.wizardEl.classList.add('hidden');
       this.btnCalibrate.disabled = false;
-      this.btnCalibrate.textContent = 'Calibrar mando';
+      this.btnCalibrate.innerHTML = '<span class="btn-label">Calibrar mando</span>';
       return;
     }
     this.wizardEl.classList.remove('hidden');
     this.btnCalibrate.disabled = true;
-    this.btnCalibrate.textContent = 'Calibrando…';
+    this.btnCalibrate.innerHTML = '<span class="btn-label">Calibrando…</span>';
 
     const total = WIZARD_STEPS.length;
     const done = !!w.done;
