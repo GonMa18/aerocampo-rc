@@ -351,6 +351,9 @@ input.top-vol[type="range"].muted { filter: grayscale(1); opacity: 0.55; }
 .menu-item:not(.primary):hover { color: #fff; }
 .menu-item.primary {
   position: relative; overflow: hidden;
+  /* Se extiende un poco más allá del borde izquierdo para que al deslizarse no se vea su inicio. */
+  margin-left: -14px;
+  padding-left: calc(clamp(22px, 5.6vw, 96px) + 14px);
   color: #1a0d02;
   background:
     repeating-linear-gradient(-58deg, rgba(0, 0, 0, 0.045) 0 8px, transparent 8px 16px),
