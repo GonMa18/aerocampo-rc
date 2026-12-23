@@ -861,9 +861,11 @@ function updateFlight(dt) {
   const flightModeAxis = Number((input.mapping && input.mapping.flightModeAxis !== undefined) ? input.mapping.flightModeAxis : (input.settings?.flightModeAxis ?? 6));
   const deadzone = Math.max(0.05, Number(input.settings?.deadzone ?? 0.07));
   const standardPad = input.pad?.mapping === 'standard';
-  const modeButton = Number(input.mapping?.flightModeButton ?? input.settings?.flightModeButton ?? 5);
-  const angleDownButton = Number(input.mapping?.angleDownButton ?? input.settings?.angleDownButton ?? 3);
-  const angleUpButton = Number(input.mapping?.angleUpButton ?? input.settings?.angleUpButton ?? 1);
+  const modeButton = Number(input.mapping?.flightModeButton ?? input.settings?.flightModeButton ?? 7);
+  const angleDownButton = Number(input.mapping?.angleDownButton ?? input.settings?.angleDownButton ?? 13);
+  const angleUpButton = Number(input.mapping?.angleUpButton ?? input.settings?.angleUpButton ?? 12);
+  const fovDownButton = Number(input.mapping?.fovDownButton ?? input.settings?.fovDownButton ?? 14);
+  const fovUpButton = Number(input.mapping?.fovUpButton ?? input.settings?.fovUpButton ?? 15);
 
   const readAxis = (idx) => {
     if (!Number.isFinite(idx) || idx < 0 || idx >= axes.length) return null;
@@ -978,6 +980,12 @@ function updateFlight(dt) {
     }
     if (angleUpButton >= 0) {
       heldFire('angBtnUp', input.padPressed(angleUpButton), input.padDown(angleUpButton), dt, () => adjustAngleBy(1));
+    }
+    if (fovDownButton >= 0) {
+      heldFire('fovBtnDown', input.padPressed(fovDownButton), input.padDown(fovDownButton), dt, () => adjustFovBy(-1));
+    }
+    if (fovUpButton >= 0) {
+      heldFire('fovBtnUp', input.padPressed(fovUpButton), input.padDown(fovUpButton), dt, () => adjustFovBy(1));
     }
   }
 

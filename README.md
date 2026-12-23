@@ -114,9 +114,10 @@ Notas para Linux:
 | Cámara desde el suelo (cabeza del piloto; WASD mueve al personaje y la cámara le sigue; `G` otra vez vuelve a 3.ª persona) | `G` |
 | Ajustar FOV de la cámara FPV | Eje 4 (centrado = no toca) o panel Cámara |
 | Ajustar inclinación de la cámara FPV | Eje 5 (centrado = no toca) o panel Cámara |
-| Cambiar Estabilizado / Acro | `E`, eje 6 (posición: abajo Acro, arriba Estabilizado), botón `R1` (PS4/Xbox) o panel de vuelo; el modo se recuerda |
-| Cambiar FW / MR (solo Vulture VTOL) | `Q`, eje 7 (posición: abajo MR multirrotor, arriba FW ala fija; en mandos de 7 ejes como la BETAFPV el Eje 7 lee automáticamente el interruptor B4), botón `L1` (PS4/Xbox); el modo se recuerda |
-| Inclinación de cámara (L2/R2 en PS4/Xbox) | Botón `B6` (L2) baja · botón `B7` (R2) sube (configurable) o panel Cámara |
+| Cambiar Estabilizado / Acro | `E`, eje 6 (posición: abajo Acro, arriba Estabilizado), botón `B7` (PS4/Xbox) o panel de vuelo; el modo se recuerda |
+| Cambiar FW / MR (solo Vulture VTOL) | `Q`, eje 7 (posición: abajo MR multirrotor, arriba FW ala fija; en mandos de 7 ejes como la BETAFPV el Eje 7 lee automáticamente el interruptor B4), botón `B6` (PS4/Xbox); el modo se recuerda |
+| Inclinación de cámara | Botón `B13` baja · botón `B12` sube (PS4/Xbox; configurable) o panel Cámara |
+| FOV de cámara | Botón `B14` baja · botón `B15` sube (PS4/Xbox; configurable) o panel Cámara |
 | Reaparecer / reiniciar | `R` o botón `Y` (con el personaje, `Y` inicia el vuelo) |
 | Salir del vuelo | `Back` / `Esc` |
 
@@ -127,7 +128,7 @@ En el modal **Mando** (icono de mando en la barra superior) puedes:
 - Calibrar el mando paso a paso.
 - Invertir alabeo, cabeceo o guiñada respecto al valor por defecto (el cabeceo ya viene invertido por defecto), y ajustar zona muerta y expo.
 - Activar o desactivar **Throttle 0 en el centro** (marcado por defecto en mandos PS4/Xbox y desmarcado en RC): sin tocar el gas la aeronave no acelera. En a pie, con mando estándar el gas centrado permite avanzar y retroceder; con emisora RC el gas es unipolar (bajo = parado, subir = avanzar, sin retroceso).
-- Cambiar los **botones equivalentes** del mando estándar: `R1` (B5) = Estabilizado/Acro, `L1` (B4) = FW/MR, `B6` (L2) baja la inclinación de cámara y `B7` (R2) la sube. Todos son configurables.
+- Cambiar los **botones equivalentes** del mando estándar: `B6` = FW/MR, `B7` = Estabilizado/Acro, `B13`/`B12` bajan/suben la inclinación de cámara y `B14`/`B15` bajan/suben el FOV. En BETAFPV se mantiene `B4` = FW/MR. Todos son configurables.
 - Asignar los **ejes extra** de FOV de cámara, inclinación de cámara, modo Estabilizado/Acro y modo FW/MR (VTOL). Si el mando no reporta el eje 7 (p. ej. BETAFPV en Windows, que expone 7 ejes 0–6 y manda el interruptor como B4), el Eje 7 usa automáticamente el botón configurado en **Modo FW/MR (botón)** (por defecto B4); también puedes elegir otro botón o desactivarlo.
 - Elegir el **mando activo** si hay varios conectados (por ejemplo, un mando PS4 y la BETAFPV). Se recuerda el último mando usado; si conectas uno nuevo (p. ej. PS4) y no aparece en la lista, pulsa un botón en él con el modal abierto.
 
