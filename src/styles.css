@@ -1505,3 +1505,182 @@ fieldset, .check-row { border: 0; margin: 0; padding: 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+/* ==========================================================================
+   GUI de juego con el estilo angular oscuro/cian (topbar, HUD, paneles, modales)
+   ========================================================================== */
+/* Botones generales y teclas */
+.kbd, kbd { border-radius: 2px; border: 0; border-bottom: 2px solid rgba(34, 211, 238, 0.42); background: #16293d; color: #eaf4ff; }
+.btn {
+  border-radius: 2px; border: 0; background: #16293d; color: #eaf4ff;
+  font: 800 13px/1 var(--font); font-style: italic; text-transform: uppercase; letter-spacing: 0.05em;
+  transition: background 0.15s ease, transform 0.12s ease;
+}
+.btn:hover { background: #1e3a55; border-color: transparent; }
+.btn:active { transform: translateY(1px) scale(0.98); }
+.btn.primary { background: #f98200; border-color: transparent; color: #221304; box-shadow: none; }
+.btn.primary:hover { background: #ffa333; filter: none; }
+.btn.primary kbd { background: rgba(0, 0, 0, 0.14); border-bottom-color: rgba(0, 0, 0, 0.3); color: #221304; }
+.btn.big { border-radius: 2px; font-size: 15px; }
+.btn.tiny { border-radius: 2px; }
+.btn.ghost { background: rgba(255, 255, 255, 0.08); }
+.btn.ghost:hover { background: rgba(255, 255, 255, 0.16); }
+.btn:disabled { opacity: 0.5; }
+
+/* Topbar */
+.brand, .pill, .vol-pill {
+  border-radius: 2px; border: 0; background: #16293d;
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.32);
+}
+.brand:hover { border-color: transparent; background: #1e3a55; }
+.brand:active { transform: scale(0.98); }
+.brand-mark { border-radius: 2px; background: var(--cyan); color: #04131c; box-shadow: none; }
+.brand-name { font-weight: 900; font-style: italic; text-transform: uppercase; letter-spacing: 0.08em; }
+.pill { font-style: italic; font-weight: 900; letter-spacing: 0.1em; }
+.state-pill i, .pad-pill i { border-radius: 1px; box-shadow: none !important; }
+.top-actions { border: 0; border-radius: 0; background: transparent; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; padding: 0; gap: 4px; overflow: visible; }
+.top-btn {
+  height: 40px; padding: 0 12px; border-radius: 2px; background: #16293d;
+  font: 800 12px/1 var(--font); font-style: italic; text-transform: uppercase; letter-spacing: 0.05em;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.32);
+}
+.top-btn:hover { background: #1e3a55; color: #fff; }
+.top-btn.accent { color: #67e8f9; }
+.top-btn.muted { background: rgba(127, 29, 29, 0.5); color: #fca5a5; }
+.top-btn.icon-only { width: 40px; }
+.vol-pill { padding: 0 12px 0 6px; height: 40px; }
+.vol-btn { border-radius: 2px; }
+
+/* Panel de cámara */
+#camera-panel {
+  border-radius: 2px; background: rgba(11, 26, 43, 0.94); border: 0;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45); backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+.panel-head h3 { font-style: italic; font-weight: 900; letter-spacing: 0.14em; color: #d9f4ff; }
+.cam-tabs { border: 0; border-radius: 0; background: transparent; padding: 0; gap: 4px; }
+.cam-tab {
+  border-radius: 2px; background: #16293d; color: #cfe6ff;
+  font-weight: 800; font-style: italic; text-transform: uppercase; letter-spacing: 0.04em;
+}
+.cam-tab:hover { background: #1e3a55; color: #fff; }
+.cam-tab.active { background: #f98200; color: #221304; box-shadow: none; }
+#camera-panel input[type="range"] {
+  height: 8px; border-radius: 999px; padding: 0;
+  border: 1px solid rgba(120, 170, 230, 0.35);
+  background:
+    linear-gradient(90deg, #2f6fed, #22d3ee) left center / var(--p, 50%) 100% no-repeat,
+    #081626;
+}
+#camera-panel input[type="range"]::-webkit-slider-runnable-track { height: 100%; background: transparent; }
+#camera-panel input[type="range"]::-webkit-slider-thumb {
+  box-sizing: border-box; width: 16px; height: 16px; margin-top: -5px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #9be9ff, #22d3ee 55%, #0ea5e9);
+  border: 2px solid #0b3a52; box-shadow: none;
+}
+#camera-panel input[type="range"]::-moz-range-track { height: 6px; border-radius: 999px; background: #081626; }
+#camera-panel input[type="range"]::-moz-range-progress { height: 6px; border-radius: 999px; background: linear-gradient(90deg, #2f6fed, #22d3ee); }
+#camera-panel input[type="range"]::-moz-range-thumb {
+  box-sizing: border-box; width: 14px; height: 14px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #9be9ff, #22d3ee 55%, #0ea5e9);
+  border: 2px solid #0b3a52; box-shadow: none;
+}
+.cam-foot { border-top-color: rgba(148, 197, 255, 0.14); }
+
+/* Tarjeta de avión y pista */
+#aircraft-card {
+  border-radius: 2px; background: rgba(11, 26, 43, 0.94); border: 0;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45); backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+#aircraft-card h2 { font-style: italic; font-weight: 900; text-transform: uppercase; letter-spacing: 0; }
+.ac-class { font-style: italic; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; font-size: 12px; color: var(--cyan); }
+.chip, .tag { border-radius: 2px; font-style: italic; font-weight: 800; letter-spacing: 0.06em; }
+.tag { background: #16293d; border: 0; color: #cfe6ff; }
+.spec { border-radius: 2px; background: #16293d; border: 0; border-left: 3px solid rgba(34, 211, 238, 0.6); }
+.spec span { font-style: italic; font-weight: 900; }
+.spec b { font-weight: 800; }
+.walk-hint {
+  border-radius: 2px; background: rgba(11, 26, 43, 0.9); border: 0;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4); backdrop-filter: none; -webkit-backdrop-filter: none;
+  font-weight: 800; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.05em; color: #cfe6ff;
+}
+
+/* HUD */
+.hud-compass { border-radius: 2px; background: rgba(11, 26, 43, 0.62); }
+.hud-name, .mode-chip, .hud-ground {
+  border-radius: 2px; background: #16293d; border: 0; color: #eaf4ff;
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+  font-weight: 800; font-style: italic; text-transform: uppercase; letter-spacing: 0.06em;
+}
+.mode-chip { color: #6ee7b7; border-left: 3px solid #34d399; }
+.mode-chip.acro { background: #16293d; border-left-color: #f98200; color: #ffb454; }
+.mode-chip.mr { background: #16293d; border-left-color: #38bdf8; color: #7dd3fc; }
+.hud-ground b { color: var(--cyan); }
+.stall-warning { border-radius: 2px; }
+.telemetry {
+  border-radius: 2px; background: rgba(11, 26, 43, 0.92); border: 0;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45); backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+.tele-label { font-style: italic; font-weight: 900; letter-spacing: 0.12em; color: #8fb0cf; }
+.tele-value b { font-weight: 900; }
+.bar { border-radius: 2px; height: 6px; }
+.bar i { border-radius: 2px; }
+.minimap {
+  border-radius: 2px; background: rgba(11, 26, 43, 0.92); border: 0;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45); backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+.minimap-head { font-style: italic; font-weight: 900; letter-spacing: 0.1em; }
+#minimap { border-radius: 2px; }
+.osd-bar { border-radius: 2px; } .osd-bar i { border-radius: 2px; }
+
+/* Crash y pausa */
+.crash-card {
+  border-radius: 2px; background: #0b1a2b; border: 0; border-left: 4px solid var(--red);
+  box-shadow: 0 26px 80px rgba(0, 0, 0, 0.65);
+}
+.crash-icon { border-radius: 2px; background: #16293d; border: 0; box-shadow: none; }
+.crash-card h2 { font-style: italic; font-weight: 900; text-transform: uppercase; }
+.crash-reason { font-style: italic; text-transform: uppercase; letter-spacing: 0.04em; }
+.crash-stat { border-radius: 2px; background: #16293d; border: 0; border-left: 3px solid rgba(148, 197, 255, 0.35); }
+.crash-stat span { font-style: italic; font-weight: 900; }
+.pause-card {
+  border-radius: 2px; background: #0b1a2b; border: 0; border-left: 4px solid var(--orange);
+  box-shadow: 0 26px 80px rgba(0, 0, 0, 0.65);
+}
+.pause-icon { border-radius: 2px; background: #16293d; border: 0; color: #ffb454; }
+.pause-card h2 { font-style: italic; font-weight: 900; text-transform: uppercase; }
+.pause-sub { font-style: italic; text-transform: uppercase; font-weight: 800; letter-spacing: 0.04em; color: var(--cyan); }
+
+/* Modales de juego (hangar, ayuda) */
+.modal {
+  border-radius: 2px; border: 0; background: #0b1a2b;
+  box-shadow: 0 26px 80px rgba(0, 0, 0, 0.6);
+}
+.modal-head { border-bottom: 1px solid rgba(34, 211, 238, 0.22); background: none; }
+.modal-head .eyebrow { color: var(--cyan); font-weight: 900; font-style: italic; letter-spacing: 0.16em; }
+.modal-head h2 { font-style: italic; font-weight: 900; text-transform: uppercase; }
+.modal:not(.modal-settings) .modal-close { border-radius: 2px; background: #16293d; border: 0; color: #eaf4ff; }
+.modal:not(.modal-settings) .modal-close:hover { background: #1e3a55; border-color: transparent; color: #fff; }
+.hangar-tabs { border-radius: 2px; background: transparent; border: 0; padding: 0; gap: 4px; }
+.hangar-tabs button {
+  border-radius: 2px; background: #16293d; color: #cfe6ff;
+  font-weight: 800; font-style: italic; text-transform: uppercase; letter-spacing: 0.04em;
+}
+.hangar-tabs button:hover { color: #fff; background: #1e3a55; }
+.hangar-tabs button.active { background: #f98200; color: #221304; box-shadow: none; }
+.hangar-tabs button span { border-radius: 2px; }
+.hangar-tabs button.active span { background: rgba(0, 0, 0, 0.18); color: #221304; }
+.hcard { border-radius: 2px; border: 0; }
+.hcard:hover { background: #16293d; }
+.hcard.selected { background: #16293d; border: 0; box-shadow: none; border-left: 3px solid var(--cyan); }
+.hcard-icon { border-radius: 2px; border: 0; }
+.stage-badge .chip { border-radius: 2px; }
+.stage-hint { border-radius: 2px; border: 0; background: #16293d; backdrop-filter: none; }
+.stage-name b { font-style: italic; font-weight: 900; text-transform: uppercase; letter-spacing: 0; }
+.stage-name span { font-style: italic; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--cyan); }
+.hangar-detail h3 { font-style: italic; font-weight: 900; text-transform: uppercase; }
+.detail-note { border-radius: 2px; background: #16293d; border: 0; border-left: 3px solid var(--cyan); }
+.help-card { border-radius: 2px; background: #16293d; border: 0; }
+.help-card h3 { font-style: italic; font-weight: 900; text-transform: uppercase; letter-spacing: 0.03em; }
+.help-row { border-top-color: rgba(148, 197, 255, 0.12); }
+@media (max-height: 720px) { .hud-compass { top: 66px; } .hud-status { top: 120px; } }
