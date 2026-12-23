@@ -14,12 +14,7 @@ export const CAMERA_MODES = {
     fov: { min: 55, max: 150, def: 90, step: 1, label: 'FOV de la cámara' },
     angle: { min: -90, max: 90, def: 12, step: 1, label: 'Inclinación de la cámara' },
   },
-  analog: {
-    key: 'analog', label: 'FPV analógica', short: 'Analógica', icon: '📺',
-    hint: 'Cámara analógica de a bordo: misma vista FPV con interferencias, ruido y parpadeo de señal.',
-    fov: { min: 55, max: 150, def: 90, step: 1, label: 'FOV de la cámara' },
-    angle: { min: -90, max: 90, def: 12, step: 1, label: 'Inclinación de la cámara' },
-  },
+
   ground: {
     key: 'ground', label: 'Desde el suelo', short: 'Suelo', icon: '📹',
     hint: 'Cámara fija en el campo siguiendo a la aeronave.',
@@ -60,13 +55,7 @@ export const ONBOARD_META = {
   angle: ONBOARD_CAMERA.tilt,
 };
 
-export const ANALOG_META = {
-  ...ONBOARD_META,
-  key: 'analog', label: 'FPV analógica', short: 'Analógica', icon: '📺',
-  hint: 'Cámara analógica de a bordo: FOV e inclinación propios de la aeronave, con interferencias de señal.',
-};
-
-export const FLIGHT_MODES = ['chase', 'fpv', 'analog', 'ground'];
+export const FLIGHT_MODES = ['chase', 'fpv', 'ground'];
 
 const ONBOARD_DEFAULTS_BY_KIND = {
   trainer: { fov: 82, tilt: 6 },
@@ -143,6 +132,8 @@ export class CameraRig {
       free: { fov: CAMERA_MODES.free.fov.def, angle: CAMERA_MODES.free.angle.def },
       flightMode: 'chase',
       walkMode: 'walk',
+      // Señal de la cámara FPV: false = digital (nítida), true = analógica (interferencias).
+      fpvAnalog: false,
     };
   }
 
@@ -160,6 +151,7 @@ export class CameraRig {
       }
       d.flightMode = FLIGHT_MODES.includes(parsed.flightMode) ? parsed.flightMode : 'chase';
       d.walkMode = ['walk', 'person', 'free'].includes(parsed.walkMode) ? parsed.walkMode : 'walk';
+      d.fpvAnalog = parsed.fpvAnalog === true;
       this.settings = d;
     } catch { /* keep defaults */ }
   }
@@ -231,7 +223,6 @@ export class CameraRig {
   get activeMeta() {
     if (this.mode === 'flight') {
       if (this.settings.flightMode === 'fpv') return ONBOARD_META;
-      if (this.settings.flightMode === 'analog') return ANALOG_META;
       return CAMERA_MODES[this.settings.flightMode] || CAMERA_MODES.chase;
     }
     if (this.mode === 'walk') return CAMERA_MODES[this.activeWalkMode] || CAMERA_MODES.walk;
@@ -300,7 +291,17 @@ export class CameraRig {
   }
 
   _isOnboard() {
-    return this.mode === 'flight' && (this.settings.flightMode === 'fpv' || this.settings.flightMode === 'analog');
+    return this.mode === 'flight' && this.settings.flightMode === 'fpv';
+  }
+
+  /** Señal analógica en la cámara FPV (solo aplica en modo FPV). */
+  get fpvAnalog() { return this.settings.fpvAnalog === true; }
+  get fpvAnalogActive() { return this.mode === 'flight' && this.settings.flightMode === 'fpv' && this.fpvAnalog; }
+  setFpvAnalog(on) {
+    const v = !!on;
+    if (this.settings.fpvAnalog === v) return;
+    this.settings.fpvAnalog = v;
+    this.save();
   }
 
   getCurrentSettings() {
@@ -568,7 +569,7 @@ export class CameraRig {
       const pos = aircraft.position;
       const quat = aircraft.quaternion;
       const fm = this.settings.flightMode;
-      if (fm === 'fpv' || fm === 'analog') {
+      if (fm === 'fpv') {
         const ob = this.getOnboardSettings();
         const anchor = aircraft.def?.model?.fpvCam || [0, 0.12, -0.5];
         this._fpvPos.set(anchor[0], anchor[1], anchor[2]).applyQuaternion(quat).add(pos);
