@@ -270,8 +270,10 @@ export class Pilot {
     r.legR.leg.rotation.x = damp(r.legR.leg.rotation.x, -swing * amp, 18, dt);
     r.legL.leg.rotation.z = damp(r.legL.leg.rotation.z, 0.03, 10, dt);
     r.legR.leg.rotation.z = damp(r.legR.leg.rotation.z, -0.03, 10, dt);
-    r.legL.lower.rotation.x = damp(r.legL.lower.rotation.x, Math.max(0, -Math.cos(this.phase)) * amp * 0.9, 18, dt);
-    r.legR.lower.rotation.x = damp(r.legR.lower.rotation.x, Math.max(0, Math.cos(this.phase + Math.PI)) * amp * 0.9, 18, dt);
+    // Rodillas humanas: la espinilla flexiona hacia atrás (+Z) con rotación X negativa,
+    // y se dobla durante el swing delantero de cada pierna (no hacia delante).
+    r.legL.lower.rotation.x = damp(r.legL.lower.rotation.x, -Math.max(0, Math.cos(this.phase)) * amp * 0.9, 18, dt);
+    r.legR.lower.rotation.x = damp(r.legR.lower.rotation.x, -Math.max(0, Math.cos(this.phase + Math.PI)) * amp * 0.9, 18, dt);
 
     r.armL.arm.rotation.x = damp(r.armL.arm.rotation.x, -swing * amp * 0.85, 16, dt);
     r.armR.arm.rotation.x = damp(r.armR.arm.rotation.x, swing * amp * 0.6 + 0.25, 16, dt);

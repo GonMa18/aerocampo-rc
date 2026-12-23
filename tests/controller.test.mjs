@@ -29,7 +29,8 @@ test('standard gamepad: full throttle, right roll, nose up, yaw right', () => {
   const c = computeControls(m, gp([1, -1, 1, 1]));
   assert.equal(c.throttle, 1);
   assert.equal(c.roll, 1);
-  assert.equal(c.pitch, 1);
+  // Cabeceo invertido por defecto: stick abajo (+1) da morro abajo.
+  assert.equal(c.pitch, -1);
   assert.equal(c.yaw, 1);
   // idle stick positions -> zero throttle
   const low = computeControls(m, gp([0, 1, 0, 0]));
@@ -41,7 +42,7 @@ test('RC AETR mapping: throttle axis 2, roll 0, pitch 1, yaw 3', () => {
   assert.equal(m.id, 'rc');
   const c = computeControls(m, gp([1, -1, 1, -1], ''));
   assert.equal(c.roll, 1);
-  assert.equal(c.pitch, -1);
+  assert.equal(c.pitch, 1);
   assert.equal(c.throttle, 1);
   assert.equal(c.yaw, -1);
   assert.equal(PRESET_DEFS.rc.throttle.axis, 2);
@@ -57,10 +58,11 @@ test('invert flags and deadzone work', () => {
   const c = computeControls(m, gp([0.05, 0, 0.8, 0.8]));
   assert.equal(c.yaw, 0, 'inside deadzone');
   assert.ok(c.roll < 0, 'roll inverted');
-  assert.ok(c.pitch < 0, 'pitch inverted');
+  // El cabeceo ya viene invertido por defecto: la casilla lo vuelve a invertir.
+  assert.ok(c.pitch > 0, 'pitch inverted over the new default');
   const full = computeControls(m, gp([-1, 0, -1, -1]));
   assert.equal(full.roll, 1);
-  assert.equal(full.pitch, 1);
+  assert.equal(full.pitch, -1);
   assert.equal(full.yaw, 1);
 });
 

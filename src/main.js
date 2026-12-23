@@ -133,6 +133,7 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(60, 1, 0.08, 14000);
+const _camFwd = new THREE.Vector3();
 
 function onResize() {
   const w = window.innerWidth;
@@ -635,15 +636,26 @@ function cycleWalkCamera() {
 }
 
 function groundStationKey() {
-  const wasGround = rig.activeFlightMode === 'ground';
-  if (!wasGround) {
+  if (rig.activeFlightMode !== 'ground') {
     rig.setFlightMode('ground');
+    rig.snap();
     camPanel.refresh();
+    updatePauseSub();
+    audio.click();
+    toasts.show('Cámara desde el suelo: sigue la cabeza del piloto · WASD para moverte', {
+      type: 'info',
+      icon: '📹',
+      duration: 2600,
+    });
+  } else {
+    rig.setFlightMode('chase');
+    rig.snap();
+    camPanel.refresh();
+    updatePauseSub();
+    audio.click();
+    const meta = CAMERA_MODES.chase;
+    toasts.show(`Cámara: ${meta.label}`, { type: 'info', icon: meta.icon, duration: 1700 });
   }
-  const st = wasGround ? rig.cycleStation() : rig.station;
-  rig.snap();
-  audio.click();
-  toasts.show(`Cámara fija: ${st.label}`, { type: 'info', icon: '📹', duration: 2200 });
 }
 
 function setVtolMode(mode) {
@@ -912,6 +924,21 @@ function updateFlight(dt) {
     if (vtolChannel.mode) setVtolMode(vtolChannel.mode);
   }
 
+  // Cámara "desde el suelo": se sitúa en la cabeza del piloto.
+  // Con WASD el personaje camina (Shift corre, Espacio salta) y la cámara le sigue.
+  if (rig.activeFlightMode === 'ground') {
+    pilot.setFlightPose(false);
+    const forward = (input.key('KeyW') ? 1 : 0) - (input.key('KeyS') ? 1 : 0);
+    const right = (input.key('KeyD') ? 1 : 0) - (input.key('KeyA') ? 1 : 0);
+    const run = input.key('ShiftLeft') || input.key('ShiftRight');
+    const jump = input.wasPressed('Space');
+    camera.getWorldDirection(_camFwd);
+    const camYaw = Math.atan2(-_camFwd.x, -_camFwd.z);
+    pilot.update(dt, { forward, right, run, jump }, camYaw);
+  } else {
+    pilot.setFlightPose(true);
+  }
+
   if (input.padPressed(8)) { // Back: salir
     exitFlight();
     return;
@@ -1170,11 +1197,13 @@ function frame(now) {
     animateProps(dt);
   }
 
-  // Cámara y mundo: en modo Personaje se oculta el muñeco para la vista en 1.ª persona.
+  // Cámara y mundo: en modo Personaje y en cámara "desde el suelo" (cabeza del piloto)
+  // se oculta el muñeco para la vista en 1.ª persona.
   if (pilot) {
     const wm = rig.activeWalkMode;
     const closeFree = mode === 'walk' && wm === 'free' && camera.position.distanceToSquared(pilot.pos) < 3.2;
-    pilot.group.visible = !(mode === 'walk' && (wm === 'person' || closeFree));
+    const groundFirstPerson = mode === 'flight' && rig.activeFlightMode === 'ground';
+    pilot.group.visible = !((mode === 'walk' && (wm === 'person' || closeFree)) || groundFirstPerson);
   }
   const focus =
     mode === 'flight' ? physics.pos : mode === 'walk' ? pilot.pos : displayPose ? displayPose.position : null;
@@ -1182,7 +1211,6 @@ function frame(now) {
     mode,
     aircraft: { position: model.position, quaternion: model.quaternion, def },
     pilot,
-    velocity: mode === 'flight' && physics ? physics.vel : null,
   });
   world.cameraPosition = camera.position;
   world.update(dt, elapsed, focus);
@@ -1192,7 +1220,7 @@ function frame(now) {
     hud.update({
       tele: physics.getTelemetry(),
       flightMode: rig.activeFlightMode,
-      stationLabel: rig.station.label,
+      stationLabel: rig.activeFlightMode === 'ground' ? 'Cabeza del piloto' : rig.station.label,
       flightTime,
       battery,
       pilot,

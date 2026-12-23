@@ -117,7 +117,6 @@ export class CameraRig {
     this._e = new THREE.Euler(0, 0, 0, 'YXZ');
     this._fpvPos = new THREE.Vector3();
     this._v = new THREE.Vector3();
-    this._zeroVel = new THREE.Vector3();
     this._needSnap = true;
   }
 
@@ -489,7 +488,7 @@ export class CameraRig {
    * aircraft: { position: Vector3, quaternion: Quaternion, def }
    * pilot: pilot instance (pos, yaw)
    */
-  update(dt, time, { mode, aircraft, pilot, velocity = null }) {
+  update(dt, time, { mode, aircraft, pilot }) {
     this.time = time;
     const cam = this.camera;
     const meta = this.activeMeta;
@@ -566,9 +565,9 @@ export class CameraRig {
         fov = ob.fov;
         near = 0.035;
       } else if (fm === 'ground') {
-        const st = this.station;
-        const groundY = this.world.groundInfoAt(st.x, st.z).y;
-        const camPos = this._v.set(st.x, groundY + 1.72, st.z);
+        // Cámara "desde el suelo": anclada a la cabeza del personaje, no a una estación fija.
+        const pp = pilot?.pos || this.station;
+        const camPos = this._v.set(pp.x, pp.y + 1.63, pp.z);
         const dist = camPos.distanceTo(pos);
         // look at aircraft with manual look offsets
         const tx = pos.x + this.orbitYaw * dist * 0.6;
@@ -577,8 +576,8 @@ export class CameraRig {
         this._lookTarget.set(tx, ty, tz);
         if (snap) this.smoothLook.copy(this._lookTarget);
         else this.smoothLook.lerp(this._lookTarget, 1 - Math.exp(-5.5 * dt));
-        if (snap) this.smoothPos.copy(camPos); else this.smoothPos.lerp(camPos, 1 - Math.exp(-12 * dt));
-        cam.position.copy(this.smoothPos);
+        this.smoothPos.copy(camPos);
+        cam.position.copy(camPos);
         cam.lookAt(this.smoothLook);
         fov = conf.fov;
         near = 0.2;
@@ -606,43 +605,15 @@ export class CameraRig {
         // keep camera above terrain
         const gi = this.world.groundInfoAt(desired.x, desired.z);
         if (desired.y < gi.y + 0.45) desired.y = gi.y + 0.45;
-        // Feed-forward de velocidad: con velocidad constante la cámara sigue al avión sin retraso;
-        // el damping solo suaviza cambios de dirección/aceleración. Evita que el dron se salga de
-        // cuadro o quede por debajo de la cámara (mirando al cielo) al ascender a fondo.
-        const vel = velocity || this._zeroVel;
-        const posLambda = 10;
-        const lookLambda = 14;
-        if (snap) this.smoothPos.copy(desired);
-        else {
-          this.smoothPos.x = damp(this.smoothPos.x, desired.x + vel.x / posLambda, posLambda, dt);
-          this.smoothPos.y = damp(this.smoothPos.y, desired.y + vel.y / posLambda, posLambda, dt);
-          this.smoothPos.z = damp(this.smoothPos.z, desired.z + vel.z / posLambda, posLambda, dt);
-        }
-        // Red de seguridad: no dejar que la cámara se aleje demasiado del avión.
-        const maxCamDist = Math.max(dist * 1.45, 2.2);
-        const camOff = this._v.copy(this.smoothPos).sub(pos);
-        if (camOff.lengthSq() > maxCamDist * maxCamDist) {
-          camOff.setLength(maxCamDist);
-          this.smoothPos.copy(pos).add(camOff);
-        }
-        const giNow = this.world.groundInfoAt(this.smoothPos.x, this.smoothPos.z);
-        if (this.smoothPos.y < giNow.y + 0.45) this.smoothPos.y = giNow.y + 0.45;
+        // Cámara chase rígida: la posición y el punto de mira se calculan cada frame
+        // respecto al avión, sin retraso de suavizado. Así el avión queda siempre fijo
+        // en el encuadre aunque acelere o ascienda a fondo (sin temblar ni salirse).
+        this.smoothPos.copy(desired);
         cam.position.copy(this.smoothPos);
         // look slightly ahead of the aircraft
         const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
         this._chaseLook.set(pos.x + fx * 0.6, targetY + 0.35, pos.z + fz * 0.6);
-        if (snap) this.smoothLook.copy(this._chaseLook);
-        else this.smoothLook.lerp(
-          this._v.copy(this._chaseLook).addScaledVector(vel, 1 / lookLambda),
-          1 - Math.exp(-lookLambda * dt)
-        );
-        // Mantener el punto de mira cerca del avión para que nunca salga del encuadre.
-        const maxLookDist = Math.max(dist * 0.75, 1.4);
-        const lookOff = this._v.copy(this.smoothLook).sub(pos);
-        if (lookOff.lengthSq() > maxLookDist * maxLookDist) {
-          lookOff.setLength(maxLookDist);
-          this.smoothLook.copy(pos).add(lookOff);
-        }
+        this.smoothLook.copy(this._chaseLook);
         cam.lookAt(this.smoothLook);
         fov = conf.fov;
       }

@@ -108,9 +108,9 @@ Notas para Linux:
 
 | Acción | Control |
 | --- | --- |
-| Gas, alabeo, cabeceo, guiñada | Ejes del mando (esquema automático estándar o AETR; calibrable) |
+| Gas, alabeo, cabeceo, guiñada | Ejes del mando (esquema automático estándar o AETR; calibrable; cabeceo invertido por defecto) |
 | Cambiar cámara (3.ª persona / FPV / suelo) | `C` o botón `B` del mando |
-| Cámara desde la estación en tierra | `G` |
+| Cámara desde el suelo (cabeza del piloto; WASD mueve al personaje y la cámara le sigue; `G` otra vez vuelve a 3.ª persona) | `G` |
 | Ajustar FOV de la cámara FPV | Eje 4 (centrado = no toca) o flechas izquierda/derecha |
 | Ajustar inclinación de la cámara FPV | Eje 5 (centrado = no toca) o flechas arriba/abajo |
 | Cambiar Estabilizado / Acro | `X`, eje 6 (posición: abajo Acro, arriba Estabilizado) o panel de vuelo; el modo se recuerda |
@@ -123,7 +123,7 @@ En el modal **Mando** (icono de mando en la barra superior) puedes:
 - Ver la **lectura en vivo** de todos los ejes y el valor analógico de todos los botones del mando/emisora.
 - Elegir el esquema (Automático, Mando estándar, Emisora RC AETR o Personalizado).
 - Calibrar el mando paso a paso.
-- Invertir alabeo, cabeceo o guiñada, y ajustar zona muerta y expo.
+- Invertir alabeo, cabeceo o guiñada respecto al valor por defecto (el cabeceo ya viene invertido por defecto), y ajustar zona muerta y expo.
 - Asignar los **ejes extra** de FOV de cámara, inclinación de cámara, modo Estabilizado/Acro y modo FW/MR (VTOL). Si el mando no reporta el eje 7 (p. ej. BETAFPV en Windows, que expone 7 ejes 0–6 y manda el interruptor como B4), el Eje 7 usa automáticamente el botón configurado en **Modo FW/MR (botón)** (por defecto B4); también puedes elegir otro botón o desactivarlo.
 
 El **volumen** se ajusta en la barra superior derecha (junto al icono del altavoz), donde también está el botón de silencio. El audio se desbloquea con el primer clic o toque en la página.
