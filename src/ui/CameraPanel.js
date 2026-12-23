@@ -77,7 +77,7 @@ export class CameraPanel {
   refresh() {
     const rig = this.rig;
     const isFlight = rig.mode === 'flight';
-    const modeKeys = isFlight ? ['chase', 'fpv', 'ground'] : ['walk', 'person', 'free'];
+    const modeKeys = isFlight ? ['chase', 'fpv', 'analog', 'ground'] : ['walk', 'person', 'free'];
     const active = rig.activeKey;
     this.tabsEl.innerHTML = modeKeys
       .map((key) => {
