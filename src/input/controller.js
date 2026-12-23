@@ -292,7 +292,8 @@ export function characterControlsFromPad(controls = {}, mappingId = 'rc') {
 
 /**
  * Controles de teclado para la aeronave en vuelo.
- *  - Vista normal (3.ª persona/FPV): W/S gas, A/D guiñada, ↑/↓ cabeceo, ←/→ alabeo.
+ *  - Vista normal (3.ª persona/FPV): W/S gas, A/D guiñada, ↑/↓ cabeceo (invertido:
+ *    ↑ morro abajo, ↓ morro arriba), ←/→ alabeo.
  *  - Vista «desde el suelo»: WASD mueve al personaje; I/K gas, J/L guiñada y
  *    las flechas siguen controlando cabeceo/alabeo de la aeronave.
  * Devuelve incrementos compatibles con combineFlightControls (gas +1/-1/0).
@@ -311,7 +312,8 @@ export function keyboardFlightControls(keys, { groundView = false } = {}) {
   return {
     throttle: (down(throttleUp) ? 1 : 0) - (down(throttleDown) ? 1 : 0),
     roll: (down('ArrowRight') ? 1 : 0) - (down('ArrowLeft') ? 1 : 0),
-    pitch: (down('ArrowUp') ? 1 : 0) - (down('ArrowDown') ? 1 : 0),
+    // Cabeceo invertido en teclado: ↑ = morro abajo (-1), ↓ = morro arriba (+1).
+    pitch: (down('ArrowDown') ? 1 : 0) - (down('ArrowUp') ? 1 : 0),
     yaw: (down(yawRight) ? 1 : 0) - (down(yawLeft) ? 1 : 0),
   };
 }

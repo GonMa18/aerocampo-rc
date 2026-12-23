@@ -259,7 +259,7 @@ test('keyboardFlightControls: WASD flies, arrows pitch/roll; ground view uses IJ
   const normal = keyboardFlightControls(new Set(['KeyW', 'KeyD', 'ArrowUp', 'ArrowLeft']));
   assert.equal(normal.throttle, 1);
   assert.equal(normal.yaw, 1);
-  assert.equal(normal.pitch, 1);
+  assert.equal(normal.pitch, -1); // teclado con cabeceo invertido: ↑ = morro abajo
   assert.equal(normal.roll, -1);
 
   const ground = keyboardFlightControls(
@@ -268,7 +268,7 @@ test('keyboardFlightControls: WASD flies, arrows pitch/roll; ground view uses IJ
   );
   assert.equal(ground.throttle, 1); // KeyI, not WASD
   assert.equal(ground.yaw, -1); // KeyJ yaw left
-  assert.equal(ground.pitch, -1); // ArrowDown
+  assert.equal(ground.pitch, 1); // ArrowDown = morro arriba
   assert.equal(ground.roll, 1); // ArrowRight
 
   const none = keyboardFlightControls(new Set());
