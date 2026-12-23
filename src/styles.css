@@ -712,7 +712,7 @@ input[type="range"]::-moz-range-thumb {
 .modal-settings .modal-close {
   position: relative; z-index: 0;
   display: grid; place-items: center;
-  width: 46px; height: 42px; padding: 0 0 7px 7px;
+  width: 46px; height: 42px; padding: 0 0 4px 4px;
   border: 0; border-radius: 0; background: transparent;
   color: #eaf4ff; font-size: 16px; font-weight: 900; line-height: 1;
   transform: skewX(-8deg);
@@ -723,12 +723,14 @@ input[type="range"]::-moz-range-thumb {
 .modal-settings .modal-close::after {
   content: ""; position: absolute; inset: 0; z-index: -2;
   background: #f7941d;
+  border-radius: 2px;
 }
 /* Cuadrado oscuro encima, desplazado arriba a la derecha, con borde claro fino. */
 .modal-settings .modal-close::before {
-  content: ""; position: absolute; top: 0; right: 0; bottom: 7px; left: 7px; z-index: -1;
+  content: ""; position: absolute; top: 0; right: 0; bottom: 4px; left: 4px; z-index: -1;
   background: #16293d;
   border: 1px solid rgba(190, 225, 245, 0.5);
+  border-radius: 2px;
 }
 .modal-settings .modal-close:hover::after { background: #fdae45; }
 .modal-settings .modal-close:hover::before { border-color: rgba(220, 240, 252, 0.8); }
@@ -848,8 +850,14 @@ input.settings-range[type="range"]:focus-visible { outline: 2px solid rgba(34, 2
 .settings-btn.primary {
   color: #221304;
   background: #f7941d;
+  /* Borde algo más claro y esquinas redondeadas muy sutiles. */
+  border: 1.5px solid #ffc46b;
+  border-radius: 5px;
+  clip-path: none;
+  transform: skewX(-8deg);
 }
-.settings-btn.primary:hover { background: #fdae45; transform: translateX(2px); }
+.settings-btn.primary .btn-label { display: inline-block; transform: skewX(8deg); }
+.settings-btn.primary:hover { background: #fdae45; border-color: #ffd9a0; transform: skewX(-8deg) translateX(2px); }
 .settings-btn:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
 
 /* Scrollbars */
