@@ -9,6 +9,7 @@ export class AudioEngine {
     this.volume = 1; // 0-1 master volume
     this.music = 1; // 0-1 music bus
     this.effects = 1; // 0-1 effects bus
+    this.engine = 1; // 0-1 engine/wind/prop sub-bus
     this.musicNodes = null;
     this.ready = false;
     this.state = { mode: 'intro', kind: 'plane', throttle: 0, speed: 0 };
@@ -58,6 +59,10 @@ export class AudioEngine {
     this.sfxGain = ctx.createGain();
     this.sfxGain.gain.value = this.effects;
     this.sfxGain.connect(this.master);
+    // Sonido continuo de motor, viento y hélices: canal propio dentro de efectos.
+    this.engineGain = ctx.createGain();
+    this.engineGain.gain.value = this.engine;
+    this.engineGain.connect(this.sfxGain);
 
     // Engine drone: two oscillators -> lowpass -> gain
     this.engGain = ctx.createGain();
@@ -76,7 +81,7 @@ export class AudioEngine {
     this.oscBGain.gain.value = 0.22;
     this.oscA.connect(this.engFilter);
     this.oscB.connect(this.oscBGain).connect(this.engFilter);
-    this.engFilter.connect(this.engGain).connect(this.sfxGain);
+    this.engFilter.connect(this.engGain).connect(this.engineGain);
     this.oscA.start();
     this.oscB.start();
 
@@ -101,7 +106,7 @@ export class AudioEngine {
     this.windFilter.Q.value = 0.55;
     this.windGain = ctx.createGain();
     this.windGain.gain.value = 0;
-    this.noiseSrc.connect(this.windFilter).connect(this.windGain).connect(this.sfxGain);
+    this.noiseSrc.connect(this.windFilter).connect(this.windGain).connect(this.engineGain);
     this.noiseSrc.start();
 
     // Second noise path for motor buzz / propeller roar
@@ -115,7 +120,7 @@ export class AudioEngine {
     this.motorGain = ctx.createGain();
     this.motorGain.gain.value = 0;
     this.motorSrc.playbackRate.value = 1.3;
-    this.motorSrc.connect(this.motorFilter).connect(this.motorGain).connect(this.sfxGain);
+    this.motorSrc.connect(this.motorFilter).connect(this.motorGain).connect(this.engineGain);
     this.motorSrc.start();
 
     this.ready = true;
@@ -209,6 +214,12 @@ export class AudioEngine {
     const vol = Math.max(0, Math.min(1, Number(v)));
     this.effects = Number.isFinite(vol) ? vol : 1;
     if (this.sfxGain && this.ctx) this.sfxGain.gain.setTargetAtTime(this.effects, this.ctx.currentTime, 0.04);
+  }
+
+  setEngineVolume(v) {
+    const vol = Math.max(0, Math.min(1, Number(v)));
+    this.engine = Number.isFinite(vol) ? vol : 1;
+    if (this.engineGain && this.ctx) this.engineGain.gain.setTargetAtTime(this.engine, this.ctx.currentTime, 0.04);
   }
 
   /** Pad ambiental suave para el menú (canal de música). */

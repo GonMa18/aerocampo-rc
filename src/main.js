@@ -75,6 +75,8 @@ const ui = {
   setMusicVal: $('#set-music-val'),
   setEffects: $('#set-effects'),
   setEffectsVal: $('#set-effects-val'),
+  setEngine: $('#set-engine'),
+  setEngineVal: $('#set-engine-val'),
   setResolution: $('#set-resolution'),
   setDistance: $('#set-distance'),
   setDistanceVal: $('#set-distance-val'),
@@ -466,6 +468,7 @@ function applyGeneralSettings(s) {
   renderer.toneMappingExposure = s.brightness;
   audio.setMusicVolume(s.music);
   audio.setEffectsVolume(s.effects);
+  audio.setEngineVolume(s.engine);
   applyResolution(s.resolution);
   applyDrawDistance(s.drawDistance);
 }
@@ -500,10 +503,12 @@ function syncSettingsUI() {
   if (ui.setMusicVal) ui.setMusicVal.textContent = pct(s.music);
   if (ui.setEffects) ui.setEffects.value = String(s.effects);
   if (ui.setEffectsVal) ui.setEffectsVal.textContent = pct(s.effects);
+  if (ui.setEngine) ui.setEngine.value = String(s.engine);
+  if (ui.setEngineVal) ui.setEngineVal.textContent = pct(s.engine);
   if (ui.setResolution) ui.setResolution.value = s.resolution;
   if (ui.setDistance) ui.setDistance.value = String(Math.round(s.drawDistance * 100));
   if (ui.setDistanceVal) ui.setDistanceVal.textContent = pct(s.drawDistance);
-  for (const el of [ui.setBrightness, ui.setVolume, ui.setMusic, ui.setEffects, ui.setDistance]) setRangeFill(el);
+  for (const el of [ui.setBrightness, ui.setVolume, ui.setMusic, ui.setEffects, ui.setEngine, ui.setDistance]) setRangeFill(el);
 }
 
 const SOUND_ON_HTML = ui.btnSound.innerHTML;
@@ -611,7 +616,6 @@ function goHome() {
   applyModeUI();
   camPanel.refresh();
   updatePills();
-  audio.startMusic();
   audio.click();
 }
 
@@ -1260,6 +1264,11 @@ bindRange(ui.setEffects, () => {
   ui.setEffectsVal.textContent = pct(generalDraft.effects);
   audio.setEffectsVolume(generalDraft.effects);
 });
+bindRange(ui.setEngine, () => {
+  generalDraft.engine = Number(ui.setEngine.value);
+  ui.setEngineVal.textContent = pct(generalDraft.engine);
+  audio.setEngineVolume(generalDraft.engine);
+});
 bindRange(ui.setDistance, () => {
   generalDraft.drawDistance = Number(ui.setDistance.value) / 100;
   ui.setDistanceVal.textContent = pct(generalDraft.drawDistance);
@@ -1500,12 +1509,6 @@ const savedVol = loadVolumePref();
 audio.setVolume(savedVol);
 applyVolumeToUI(savedVol);
 applyGeneralSettings(general);
-
-// La música ambiental del menú empieza en la primera interacción (los navegadores exigen gesto).
-window.addEventListener('pointerdown', () => {
-  audio.unlock();
-  if (mode === 'intro') audio.startMusic();
-}, { once: true });
 applyModeUI();
 updatePills();
 
