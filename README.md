@@ -114,8 +114,8 @@ Notas para Linux:
 | Cámara desde el suelo (cabeza del piloto; WASD mueve al personaje y la cámara le sigue; `G` otra vez vuelve a 3.ª persona) | `G` |
 | Ajustar FOV de la cámara FPV | Eje 4 (centrado = no toca) o panel Cámara |
 | Ajustar inclinación de la cámara FPV | Eje 5 (centrado = no toca) o panel Cámara |
-| Cambiar Estabilizado / Acro | `X`, eje 6 (posición: abajo Acro, arriba Estabilizado) o panel de vuelo; el modo se recuerda |
-| Cambiar FW / MR (solo Vulture VTOL) | `V` o eje 7 (posición: abajo MR multirrotor, arriba FW ala fija; en mandos de 7 ejes como la BETAFPV el Eje 7 lee automáticamente el interruptor B4); el modo se recuerda |
+| Cambiar Estabilizado / Acro | `E`, eje 6 (posición: abajo Acro, arriba Estabilizado) o panel de vuelo; el modo se recuerda |
+| Cambiar FW / MR (solo Vulture VTOL) | `Q` o eje 7 (posición: abajo MR multirrotor, arriba FW ala fija; en mandos de 7 ejes como la BETAFPV el Eje 7 lee automáticamente el interruptor B4); el modo se recuerda |
 | Reaparecer / reiniciar | `R` o botón `Y` |
 | Salir del vuelo | `Back` / `Esc` |
 
@@ -126,6 +126,8 @@ En el modal **Mando** (icono de mando en la barra superior) puedes:
 - Calibrar el mando paso a paso.
 - Invertir alabeo, cabeceo o guiñada respecto al valor por defecto (el cabeceo ya viene invertido por defecto), y ajustar zona muerta y expo.
 - Asignar los **ejes extra** de FOV de cámara, inclinación de cámara, modo Estabilizado/Acro y modo FW/MR (VTOL). Si el mando no reporta el eje 7 (p. ej. BETAFPV en Windows, que expone 7 ejes 0–6 y manda el interruptor como B4), el Eje 7 usa automáticamente el botón configurado en **Modo FW/MR (botón)** (por defecto B4); también puedes elegir otro botón o desactivarlo.
+
+En el modal **Teclado** (botón **Teclado** de la barra superior) puedes reasignar todas las teclas de vuelo (gas, giro, cabeceo, alabeo), las teclas de cámara desde el suelo, los cambios de modo (**Q** FW/MR y **E** Estabilizado/Acro por defecto), cámara, reaparecer y pausa. La configuración se guarda en `aerocampo.keyboard` y el botón **Restablecer teclado** vuelve a los valores por defecto.
 
 El **volumen** se ajusta en la barra superior derecha (junto al icono del altavoz), donde también está el botón de silencio. El audio se desbloquea con el primer clic o toque en la página.
 

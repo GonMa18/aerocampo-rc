@@ -19,6 +19,7 @@ import { Hud } from './ui/Hud.js';
 import { CameraPanel } from './ui/CameraPanel.js';
 import { Hangar } from './ui/Hangar.js';
 import { ControllerPanel } from './ui/ControllerPanel.js';
+import { KeyboardPanel } from './ui/KeyboardPanel.js';
 
 /* ========================================================================== */
 /*  Almacenamiento seguro (localStorage puede no estar disponible)            */
@@ -87,6 +88,7 @@ const ui = {
   btnHangar: $('#btn-hangar'),
   btnCamera: $('#btn-camera'),
   btnController: $('#btn-controller'),
+  btnKeyboard: $('#btn-keyboard'),
   btnHelp: $('#btn-help'),
   btnSound: $('#btn-sound'),
   ctlVolume: $('#ctl-volume'),
@@ -191,6 +193,10 @@ const hangar = new Hangar({
 });
 
 const controllerPanel = new ControllerPanel(input, {
+  onFeedback: feedback,
+  onNotice: notice,
+});
+const keyboardPanel = new KeyboardPanel(storage, {
   onFeedback: feedback,
   onNotice: notice,
 });
@@ -442,10 +448,11 @@ function cancelDrag() {
 }
 
 function openModal(name) {
-  if (!['hangar', 'controller', 'help', 'pause'].includes(name)) return;
+  if (!['hangar', 'controller', 'keyboard', 'help', 'pause'].includes(name)) return;
   if (modal === name) return;
   if (modal === 'hangar') hangar.close();
   if (modal === 'controller') controllerPanel.close();
+  if (modal === 'keyboard') keyboardPanel.close();
   modal = name;
   accumulator = 0;
   holdState.clear();
@@ -454,6 +461,7 @@ function openModal(name) {
   applyModeUI();
   if (name === 'hangar') hangar.open();
   else if (name === 'controller') controllerPanel.open();
+  else if (name === 'keyboard') keyboardPanel.open();
   else if (name === 'pause') updatePauseSub();
   updatePills();
 }
@@ -463,6 +471,7 @@ function closeModal() {
   const was = modal;
   if (was === 'hangar') hangar.close();
   if (was === 'controller') controllerPanel.close();
+  if (was === 'keyboard') keyboardPanel.close();
   modal = null;
   accumulator = 0;
   holdState.clear();
@@ -758,14 +767,14 @@ function handleUIKeys() {
 
   if (mode !== 'flight') return;
   if (modal === null) {
-    if (input.wasPressed('KeyP') || input.padPressed(9)) {
+    if (input.wasPressed(keyboardPanel.settings.pause) || input.padPressed(9)) {
       if (!physics.crashed) {
         openModal('pause');
         audio.click();
       }
     }
   } else if (modal === 'pause') {
-    if (input.wasPressed('KeyP') || input.padPressed(9)) {
+    if (input.wasPressed(keyboardPanel.settings.pause) || input.padPressed(9)) {
       closeModal();
       audio.click();
     }
@@ -824,18 +833,19 @@ function updateWalk(dt) {
 
 function updateFlight(dt) {
   if (modal !== null) return;
+  const kbSettings = keyboardPanel.settings;
 
   if (physics.crashed) {
-    if (input.wasPressed('KeyR') || input.padPressed(3)) retryFlight();
+    if (input.wasPressed(kbSettings.retry) || input.padPressed(3)) retryFlight();
     else if (input.padPressed(8)) exitFlight();
     return;
   }
 
-  // Teclas de cámara / modo / reinicio / salida (nunca alimentan la física).
-  if (input.wasPressed('KeyC') || input.padPressed(1)) cycleCamera(); // C / B: cambiar modo cámara (bien)
-  if (input.wasPressed('KeyG')) groundStationKey();
-  if (input.wasPressed('KeyX')) toggleFlightMode(); // teclado X sigue funcionando
-  if (input.wasPressed('KeyV')) toggleVtolMode(); // V: FW/MR (solo Vulture)
+  // Teclas de cámara / modo / reinicio / salida (configurables en la ventana «Teclado»).
+  if (input.wasPressed(kbSettings.cycleCamera) || input.padPressed(1)) cycleCamera(); // C / B por defecto
+  if (input.wasPressed(kbSettings.groundCamera)) groundStationKey();
+  if (input.wasPressed(kbSettings.modeToggle)) toggleFlightMode(); // E por defecto: Estabilizado/Acro
+  if (input.wasPressed(kbSettings.vtolToggle)) toggleVtolMode(); // Q por defecto: FW/MR (solo Vulture)
 
   // --- Ejes de gamepad (por defecto 4/5/6/7, configurables) ---
   // Tal como pediste: eje 4 = FOV cámara, eje 5 = inclinación cámara, eje 6 = cambio Estabilizado/Acro.
@@ -945,7 +955,7 @@ function updateFlight(dt) {
     exitFlight();
     return;
   }
-  if (input.wasPressed('KeyR') || input.padPressed(3)) { // R / Y: reaparecer (bien)
+  if (input.wasPressed(kbSettings.retry) || input.padPressed(3)) { // R / Y: reaparecer (bien)
     retryFlight();
     return;
   }
@@ -958,7 +968,10 @@ function updateFlight(dt) {
     : { throttle: 0, roll: 0, pitch: 0, yaw: 0 };
   const flightControls = combineFlightControls(
     padControls,
-    keyboardFlightControls(input.keys, { groundView: rig.activeFlightMode === 'ground' })
+    keyboardFlightControls(input.keys, {
+      groundView: rig.activeFlightMode === 'ground',
+      settings: kbSettings,
+    })
   );
 
   // Estadísticas
@@ -1068,6 +1081,9 @@ ui.btnCamera.addEventListener('click', () => {
 });
 ui.btnController.addEventListener('click', () => {
   if (mode !== 'intro') openModal('controller');
+});
+ui.btnKeyboard.addEventListener('click', () => {
+  if (mode !== 'intro') openModal('keyboard');
 });
 ui.btnHelp.addEventListener('click', () => {
   if (mode !== 'intro') openModal('help');

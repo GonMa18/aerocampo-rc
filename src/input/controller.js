@@ -298,22 +298,97 @@ export function characterControlsFromPad(controls = {}, mappingId = 'rc') {
  *    las flechas siguen controlando cabeceo/alabeo de la aeronave.
  * Devuelve incrementos compatibles con combineFlightControls (gas +1/-1/0).
  */
-export function keyboardFlightControls(keys, { groundView = false } = {}) {
+/** Acciones configurables del teclado para el vuelo y los modos. */
+export const KEYBOARD_ACTIONS = [
+  // Vuelo (3.ª persona / FPV)
+  { id: 'throttleUp', label: 'Gas +', group: 'Vuelo', def: 'KeyW' },
+  { id: 'throttleDown', label: 'Gas −', group: 'Vuelo', def: 'KeyS' },
+  { id: 'yawLeft', label: 'Giro a la izquierda', group: 'Vuelo', def: 'KeyA' },
+  { id: 'yawRight', label: 'Giro a la derecha', group: 'Vuelo', def: 'KeyD' },
+  { id: 'pitchUp', label: 'Cabeceo ↑ (morro abajo)', group: 'Vuelo', def: 'ArrowUp' },
+  { id: 'pitchDown', label: 'Cabeceo ↓ (morro arriba)', group: 'Vuelo', def: 'ArrowDown' },
+  { id: 'rollLeft', label: 'Alabeo a la izquierda', group: 'Vuelo', def: 'ArrowLeft' },
+  { id: 'rollRight', label: 'Alabeo a la derecha', group: 'Vuelo', def: 'ArrowRight' },
+  // Modos de vuelo
+  { id: 'modeToggle', label: 'Estabilizado / Acro', group: 'Modos', def: 'KeyE' },
+  { id: 'vtolToggle', label: 'FW / MR (Vulture)', group: 'Modos', def: 'KeyQ' },
+  // Cámara «desde el suelo»: WASD mueve al personaje; estas teclas pilotan la aeronave
+  { id: 'groundThrottleUp', label: 'Gas + (cámara suelo)', group: 'Cámara desde el suelo', def: 'KeyI' },
+  { id: 'groundThrottleDown', label: 'Gas − (cámara suelo)', group: 'Cámara desde el suelo', def: 'KeyK' },
+  { id: 'groundYawLeft', label: 'Giro izquierda (cámara suelo)', group: 'Cámara desde el suelo', def: 'KeyJ' },
+  { id: 'groundYawRight', label: 'Giro derecha (cámara suelo)', group: 'Cámara desde el suelo', def: 'KeyL' },
+  // Cámara y otros
+  { id: 'cycleCamera', label: 'Cambiar cámara (3.ª / FPV / suelo)', group: 'Cámara y otros', def: 'KeyC' },
+  { id: 'groundCamera', label: 'Cámara desde el suelo (cabeza del piloto)', group: 'Cámara y otros', def: 'KeyG' },
+  { id: 'retry', label: 'Reaparecer en el despegue', group: 'Cámara y otros', def: 'KeyR' },
+  { id: 'pause', label: 'Pausa', group: 'Cámara y otros', def: 'KeyP' },
+];
+
+export const DEFAULT_KEYBOARD_SETTINGS = Object.fromEntries(KEYBOARD_ACTIONS.map((a) => [a.id, a.def]));
+
+const KEY_LABELS = {
+  ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→',
+  Space: 'Espacio', ShiftLeft: 'Shift', ShiftRight: 'Shift',
+  ControlLeft: 'Ctrl', ControlRight: 'Ctrl', AltLeft: 'Alt', AltRight: 'Alt',
+  Enter: 'Intro', NumpadEnter: 'Intro', Backspace: 'Retroceso', Tab: 'Tab', Escape: 'Esc',
+  CapsLock: 'Bloq Mayús', Backquote: '`', Minus: '-', Equal: '=',
+  BracketLeft: '[', BracketRight: ']', Backslash: '\\', Semicolon: ';', Quote: "'",
+  Comma: ',', Period: '.', Slash: '/', Delete: 'Supr', Insert: 'Insert',
+  Home: 'Inicio', End: 'Fin', PageUp: 'RePág', PageDown: 'AvPág', ContextMenu: 'Menú',
+};
+
+export function keyboardKeyLabel(code) {
+  if (!code) return '—';
+  if (KEY_LABELS[code]) return KEY_LABELS[code];
+  if (code.startsWith('Key')) return code.slice(3);
+  if (code.startsWith('Digit')) return code.slice(5);
+  if (code.startsWith('Numpad')) return `Num ${code.slice(6)}`;
+  return code;
+}
+
+export function loadKeyboardSettings(storage) {
+  const defaults = { ...DEFAULT_KEYBOARD_SETTINGS };
+  try {
+    const raw = storage?.getItem('aerocampo.keyboard');
+    if (!raw) return defaults;
+    const parsed = JSON.parse(raw);
+    const loaded = { ...defaults };
+    if (parsed && typeof parsed === 'object') {
+      for (const action of KEYBOARD_ACTIONS) {
+        if (typeof parsed[action.id] === 'string' && parsed[action.id]) loaded[action.id] = parsed[action.id];
+      }
+    }
+    return loaded;
+  } catch {
+    return defaults;
+  }
+}
+
+export function saveKeyboardSettings(storage, settings) {
+  try {
+    storage?.setItem('aerocampo.keyboard', JSON.stringify({ ...DEFAULT_KEYBOARD_SETTINGS, ...(settings || {}) }));
+  } catch {
+    /* ignore quota / privacy mode */
+  }
+}
+
+export function keyboardFlightControls(keys, { groundView = false, settings = null } = {}) {
   const down = (code) => {
     if (!keys) return false;
     if (typeof keys.has === 'function') return keys.has(code);
     if (typeof keys === 'function') return !!keys(code);
     return !!keys[code];
   };
-  const throttleUp = groundView ? 'KeyI' : 'KeyW';
-  const throttleDown = groundView ? 'KeyK' : 'KeyS';
-  const yawLeft = groundView ? 'KeyJ' : 'KeyA';
-  const yawRight = groundView ? 'KeyL' : 'KeyD';
+  const s = { ...DEFAULT_KEYBOARD_SETTINGS, ...(settings || {}) };
+  const throttleUp = groundView ? s.groundThrottleUp : s.throttleUp;
+  const throttleDown = groundView ? s.groundThrottleDown : s.throttleDown;
+  const yawLeft = groundView ? s.groundYawLeft : s.yawLeft;
+  const yawRight = groundView ? s.groundYawRight : s.yawRight;
   return {
     throttle: (down(throttleUp) ? 1 : 0) - (down(throttleDown) ? 1 : 0),
-    roll: (down('ArrowRight') ? 1 : 0) - (down('ArrowLeft') ? 1 : 0),
+    roll: (down(s.rollRight) ? 1 : 0) - (down(s.rollLeft) ? 1 : 0),
     // Cabeceo invertido en teclado: ↑ = morro abajo (-1), ↓ = morro arriba (+1).
-    pitch: (down('ArrowDown') ? 1 : 0) - (down('ArrowUp') ? 1 : 0),
+    pitch: (down(s.pitchDown) ? 1 : 0) - (down(s.pitchUp) ? 1 : 0),
     yaw: (down(yawRight) ? 1 : 0) - (down(yawLeft) ? 1 : 0),
   };
 }
