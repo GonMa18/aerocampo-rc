@@ -27,6 +27,9 @@ export class CameraPanel {
     this.staticRow = q('staticRow');
     this.staticEl = q('static');
     this.staticVal = q('staticVal');
+    this.rainbowRow = q('rainbowRow');
+    this.rainbowEl = q('rainbow');
+    this.rainbowVal = q('rainbowVal');
 
     this.signalEl?.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-analog]');
@@ -39,6 +42,11 @@ export class CameraPanel {
       this.onChange();
     });
     this.staticEl?.addEventListener('change', () => this.staticEl.blur());
+    this.rainbowEl?.addEventListener('input', () => {
+      this.rig.setFpvRainbow(Number(this.rainbowEl.value) / 100);
+      this.onChange();
+    });
+    this.rainbowEl?.addEventListener('change', () => this.rainbowEl.blur());
 
     this.tabsEl.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-cam-mode]');
@@ -140,6 +148,7 @@ export class CameraPanel {
     this.signalEl.classList.toggle('hidden', !show);
     if (!show) {
       this.staticRow?.classList.add('hidden');
+      this.rainbowRow?.classList.add('hidden');
       return;
     }
     const analog = this.rig.fpvAnalog;
@@ -154,6 +163,14 @@ export class CameraPanel {
         const pct = Math.round(this.rig.fpvStatic * 100);
         setRange(this.staticEl, pct);
         if (this.staticVal) this.staticVal.textContent = `${pct}%`;
+      }
+    }
+    if (this.rainbowRow) {
+      this.rainbowRow.classList.toggle('hidden', !analog);
+      if (analog && this.rainbowEl) {
+        const pct = Math.round(this.rig.fpvRainbow * 100);
+        setRange(this.rainbowEl, pct);
+        if (this.rainbowVal) this.rainbowVal.textContent = `${pct}%`;
       }
     }
   }
