@@ -870,30 +870,21 @@ input.settings-range[type="range"]:focus-visible { outline: 2px solid rgba(34, 2
 .settings-select:hover { border-color: rgba(34, 211, 238, 0.75); background-color: rgba(6, 20, 34, 0.85); }
 .settings-select option { background: #081626; color: #eaf4ff; font-weight: 700; }
 .settings-select:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+/* Secciones de Controles: sin caja ni fondo, con una barra de color solo a la izquierda. */
 .settings-item {
-  position: relative; z-index: 0;
   display: flex; align-items: center; gap: 12px;
-  padding: 11px 16px; border: 1px solid rgba(34, 211, 238, 0.4);
-  background: linear-gradient(180deg, rgba(18, 36, 58, 0.85), rgba(5, 12, 22, 0.92));
+  padding: 12px 10px 12px 14px;
+  border: 0; border-left: 3px solid var(--cyan);
+  background: none;
   color: #eaf4ff; cursor: pointer; text-align: left; font: inherit;
-  transform: skewX(-8deg);
-  transition: color 0.15s, transform 0.2s ease, filter 0.2s ease;
+  transition: background 0.15s, padding-left 0.15s, color 0.15s;
 }
-/* El texto se endereza dentro del botón inclinado. */
-.settings-item > .settings-name, .settings-item > .settings-sub { transform: skewX(8deg); }
-.settings-item::before {
-  content: ""; position: absolute; inset: 0; z-index: -1;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0) 45%),
-    repeating-linear-gradient(-58deg, rgba(0, 0, 0, 0.05) 0 8px, transparent 8px 16px),
-    linear-gradient(100deg, #f98200, #ffa333 62%, #ffc46b);
-  opacity: 0; transition: opacity 0.18s ease;
-}
+.settings-item + .settings-item { margin-top: 4px; }
 .settings-item:hover {
-  color: #1a0d02; transform: skewX(-8deg) translateX(4px);
-  filter: drop-shadow(0 8px 20px rgba(249, 115, 22, 0.3));
+  color: #fff;
+  background: rgba(34, 211, 238, 0.1);
+  padding-left: 20px;
 }
-.settings-item:hover::before { opacity: 1; }
 .settings-item:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
 .settings-num {
   flex: none; display: grid; place-items: center; width: 36px; height: 24px;
@@ -901,10 +892,10 @@ input.settings-range[type="range"]:focus-visible { outline: 2px solid rgba(34, 2
   color: var(--cyan); font-size: 12px; font-weight: 900; font-style: italic;
   transition: color 0.15s, background 0.15s, border-color 0.15s;
 }
-.settings-item:hover .settings-num { color: #1a0d02; background: rgba(0, 0, 0, 0.16); border-color: rgba(0, 0, 0, 0.35); }
+.settings-item:hover .settings-num { color: #04131c; background: var(--cyan); border-color: var(--cyan); }
 .settings-name { font-size: 15px; font-weight: 900; font-style: italic; text-transform: uppercase; letter-spacing: 0.06em; }
 .settings-sub { margin-left: auto; font-size: 11.5px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
-.settings-item:hover .settings-sub { color: rgba(26, 13, 2, 0.75); }
+.settings-item:hover .settings-sub { color: #bfe9ff; }
 .settings-foot { display: flex; justify-content: flex-end; gap: 10px; padding: 14px 20px 18px; }
 /* Botones tipo referencia: paralelogramos, ACEPTAR naranja y CANCELAR oscuro con borde claro. */
 .settings-btn {
