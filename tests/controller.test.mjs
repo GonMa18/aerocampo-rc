@@ -7,6 +7,7 @@ import {
   detectAxisMove,
   PRESET_DEFS,
   DEFAULT_CONTROLLER_SETTINGS,
+  resolveFlightModeChannel,
 } from '../src/input/controller.js';
 
 const gp = (axes, mapping = 'standard') => ({ axes, mapping });
@@ -91,4 +92,40 @@ test('detectAxisMove picks the largest moved axis and ignores noise', () => {
   assert.deepEqual(r, { axis: 1, delta: -0.8 });
   const r2 = detectAxisMove([0, 0, 0], [0.9, 0.5, 0], [0]);
   assert.deepEqual(r2, { axis: 1, delta: 0.5 });
+});
+
+test('flight mode axis: default axis 6, configurable, axis-only (no button)', () => {
+  assert.equal(DEFAULT_CONTROLLER_SETTINGS.flightModeAxis, 6);
+  assert.equal('flightModeButton' in DEFAULT_CONTROLLER_SETTINGS, false);
+  const m = buildMapping(DEFAULT_CONTROLLER_SETTINGS, gp([], 'standard'));
+  assert.equal(m.flightModeAxis, 6);
+  assert.equal('flightModeButton' in m, false);
+  const custom = buildMapping({ mode: 'rc', flightModeAxis: 7 }, gp([], ''));
+  assert.equal(custom.flightModeAxis, 7);
+});
+
+test('resolveFlightModeChannel: axis position changes, center ignored, no repeated forcing', () => {
+  // First observation only records baseline (does not override saved mode).
+  const init = resolveFlightModeChannel({ axis: 1 }, null);
+  assert.equal(init.mode, null);
+  assert.equal(init.axisState, 'acro');
+
+  // Nothing changes => no repeated mode forcing every frame.
+  const still = resolveFlightModeChannel({ axis: 1 }, { axisState: init.axisState });
+  assert.equal(still.mode, null);
+
+  // Moving the axis down switches to stabilized.
+  const down = resolveFlightModeChannel({ axis: -1 }, { axisState: 'acro' });
+  assert.equal(down.mode, 'stabilized');
+  assert.equal(down.changedBy, 'axis');
+
+  // Centered axis does nothing.
+  const center = resolveFlightModeChannel({ axis: 0 }, { axisState: 'stabilized' });
+  assert.equal(center.mode, null);
+  assert.equal(center.axisState, 'center');
+
+  // Moving back up switches to acro.
+  const up = resolveFlightModeChannel({ axis: 1 }, { axisState: 'center' });
+  assert.equal(up.mode, 'acro');
+  assert.equal(up.changedBy, 'axis');
 });

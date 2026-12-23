@@ -113,7 +113,7 @@ Notas para Linux:
 | Cámara desde la estación en tierra | `G` |
 | Ajustar FOV de la cámara FPV | Eje 4 (centrado = no toca) o flechas izquierda/derecha |
 | Ajustar inclinación de la cámara FPV | Eje 5 (centrado = no toca) o flechas arriba/abajo |
-| Cambiar Estabilizado / Acro | `X`, eje 6 (posición) o panel de vuelo; el modo se recuerda |
+| Cambiar Estabilizado / Acro | `X`, eje 6 (posición: abajo Acro, arriba Estabilizado) o panel de vuelo; el modo se recuerda |
 | Reaparecer / reiniciar | `R` o botón `Y` |
 | Salir del vuelo | `Back` / `Esc` |
 

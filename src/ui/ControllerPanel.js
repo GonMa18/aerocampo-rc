@@ -72,7 +72,9 @@ function renderButtonValues(container, buttons) {
   if (container._empty || container._sig !== sig) {
     container._empty = false;
     container._sig = sig;
-    container.innerHTML = vals.map((v, i) => `<span class="btn-chip${v > 0.02 ? ' on' : ''}" data-btn="${i}"><i>B${i}</i><b>${v.toFixed(2)}</b></span>`).join('');
+    container.innerHTML = vals.map((v, i) => (
+      `<span class="btn-chip${v > 0.02 ? ' on' : ''}" data-btn="${i}"><i>B${i}</i><b>${v.toFixed(2)}</b></span>`
+    )).join('');
   }
 }
 
