@@ -23,7 +23,7 @@ export const PRESET_DEFS = {
     throttle: { axis: 1, lowRaw: 1, highRaw: -1 },
     yaw: { axis: 0, center: 0, sign: 1 },
     roll: { axis: 2, center: 0, sign: 1 },
-    pitch: { axis: 3, center: 0, sign: 1 },
+    pitch: { axis: 3, center: 0, sign: -1 },
   },
   rc: {
     id: 'rc',
@@ -32,7 +32,7 @@ export const PRESET_DEFS = {
     throttle: { axis: 2, lowRaw: -1, highRaw: 1 },
     yaw: { axis: 3, center: 0, sign: 1 },
     roll: { axis: 0, center: 0, sign: 1 },
-    pitch: { axis: 1, center: 0, sign: 1 },
+    pitch: { axis: 1, center: 0, sign: -1 },
   },
 };
 
