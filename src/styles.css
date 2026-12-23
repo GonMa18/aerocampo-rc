@@ -919,7 +919,7 @@ input.settings-range[type="range"]:focus-visible { outline: 2px solid rgba(34, 2
   border-radius: 2px;
   clip-path: none;
   transform: skewX(-8deg);
-  transition: transform 0.15s ease;
+  transition: transform 0.07s ease;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
 }
 .settings-btn.primary::after {
@@ -928,15 +928,15 @@ input.settings-range[type="range"]:focus-visible { outline: 2px solid rgba(34, 2
     linear-gradient(#f98200, #f98200) left bottom / 5px 100% no-repeat,
     linear-gradient(#f98200, #f98200) left bottom / 100% 5px no-repeat;
   border-radius: 2px;
-  opacity: 0; transition: opacity 0.15s ease;
+  opacity: 0; transition: opacity 0.07s ease;
 }
 .settings-btn.primary::before {
   content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
   background: #16293d;
   border-radius: 2px;
-  transition: transform 0.15s ease;
+  transition: transform 0.07s ease;
 }
-.settings-btn.primary .btn-label { display: inline-block; transform: skewX(8deg); transition: transform 0.15s ease; }
+.settings-btn.primary .btn-label { display: inline-block; transform: skewX(8deg); transition: transform 0.07s ease; }
 .settings-btn.primary:hover { color: #fff; transform: skewX(-8deg); }
 .settings-btn.primary:hover::after { opacity: 1; }
 .settings-btn.primary:hover::before { transform: translate(4px, -4px); }
