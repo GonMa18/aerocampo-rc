@@ -50,8 +50,8 @@ export const DEFAULT_CONTROLLER_SETTINGS = {
   vtolButton: null, // null = automático según el tipo de mando (PS4: B6; RC/BETAFPV: B4)
   throttleCenterZero: null, // null = auto: true en mandos estándar (PS4/Xbox), false en RC/custom
   flightModeButton: null, // null = auto (PS4: B7; RC: B5)
-  angleDownButton: null, // null = auto (PS4: B13; RC/BETAFPV: B6)
-  angleUpButton: null, // null = auto (PS4: B12; RC/BETAFPV: B7)
+  angleDownButton: null, // null = auto (PS4: B13; RC/BETAFPV: ninguno, B6/B7 son el eje 6)
+  angleUpButton: null, // null = auto (PS4: B12; RC/BETAFPV: ninguno)
   fovDownButton: null, // null = auto (PS4: B14; RC/custom: ninguno)
   fovUpButton: null, // null = auto (PS4: B15; RC/custom: ninguno)
   retryButton: null, // null = auto (PS4: B6; RC/custom: B3)
@@ -71,12 +71,13 @@ export const PAD_BUTTONS_STANDARD = {
   retryButton: 6,
   cycleCameraButton: 7,
 };
-// Emisora RC/BETAFPV: B4 = FW/MR (interruptor), B6/B7 = ángulo −/+, B3 = reiniciar, B1 = cámara.
+// Emisora RC/BETAFPV: B4 = FW/MR (interruptor), B3 = reiniciar, B1 = cámara.
+// B6/B7 son posiciones del interruptor de 3 posiciones del eje 6 (modo), no botones de ángulo.
 export const PAD_BUTTONS_OTHER = {
   flightModeButton: 5,
   vtolButton: 4,
-  angleDownButton: 6,
-  angleUpButton: 7,
+  angleDownButton: -1,
+  angleUpButton: -1,
   fovDownButton: -1,
   fovUpButton: -1,
   retryButton: 3,
@@ -318,7 +319,7 @@ export function loadControllerSettings(storage) {
       invert: { ...DEFAULT_CONTROLLER_SETTINGS.invert, ...(parsed.invert || {}) },
     };
     // Migración: configuraciones antiguas sin botones de FOV pasan a botones automáticos por tipo de mando
-    // (PS4: B6/B7/B13/B12/B14/B15; BETAFPV: B4 para FW/MR y B6/B7 para ángulo).
+    // (PS4: B6/B7/B13/B12/B14/B15; BETAFPV: B4 para FW/MR, sin botones de ángulo).
     if (parsed.fovUpButton === undefined) {
       loaded.flightModeButton = null;
       loaded.vtolButton = null;
