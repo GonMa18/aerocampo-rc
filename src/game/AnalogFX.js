@@ -76,6 +76,58 @@ export class AnalogFX {
     }
   }
 
+  /**
+   * Zonas aleatorias de cambio de color: se construye un mapa de tinte de baja resolución
+   * (tono variable por zona + tinte global suave) y se mezcla con el color de la imagen
+   * real conservando su luminosidad (composición 'color' sobre el canvas, no un filtro CSS).
+   */
+  _applyColorZones(ctx, w, h, s, rb, t) {
+    if (!this.maskCanvas) {
+      this.maskCanvas = document.createElement('canvas');
+      this.maskCtx = this.maskCanvas.getContext('2d');
+    }
+    const mw = Math.max(40, Math.ceil(w / 10));
+    const mh = Math.max(32, Math.ceil(h / 10));
+    if (this.maskCanvas.width !== mw || this.maskCanvas.height !== mh) {
+      this.maskCanvas.width = mw;
+      this.maskCanvas.height = mh;
+    }
+    const mctx = this.maskCtx;
+    const img = mctx.createImageData(mw, mh);
+    const d = img.data;
+    const coverage = (0.14 + 0.5 * rb) * (0.35 + 0.65 * s);
+    const threshold = 1 - coverage;
+    const baseAlpha = 0.04 + 0.08 * rb;
+    const zoneAlpha = 0.6 + 0.4 * rb;
+    for (let y = 0; y < mh; y++) {
+      const ny = (y / mh) * 5;
+      for (let x = 0; x < mw; x++) {
+        const nx = (x / mw) * 7;
+        const v = this._noise(nx * 1.15 + t * 0.42 + 3.1, ny * 1.15 + t * 0.28 + 1.7);
+        // Zonas orgánicas con borde definido para que se note el cambio de color
+        const e = Math.max(0, Math.min(1, (v - threshold) / 0.08));
+        const a = Math.min(1, baseAlpha + e * zoneAlpha);
+        const i = (y * mw + x) * 4;
+        d[i + 3] = Math.round(a * 255);
+        const hn = this._noise(nx * 0.9 + t * 0.4 + 9.1, ny * 0.9 + t * 0.3 + 2.4);
+        const hue = (hn * 360 + (Math.random() - 0.5) * 16 + 360) % 360;
+        const sat = 0.9 + 0.1 * Math.random();
+        const [r, g, b] = hslToRgb(hue / 360, sat, 0.55);
+        d[i] = r;
+        d[i + 1] = g;
+        d[i + 2] = b;
+      }
+    }
+    mctx.putImageData(img, 0, 0);
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    ctx.globalCompositeOperation = 'color';
+    ctx.globalAlpha = 1;
+    ctx.drawImage(this.maskCanvas, 0, 0, w, h);
+    ctx.restore();
+    ctx.imageSmoothingEnabled = false;
+  }
+
   /** Ruido de valor 2D suave (para que las zonas coloreadas formen manchas orgánicas, no cuadros sueltos). */
   _hash(ix, iy) {
     const s = Math.sin(ix * 127.1 + iy * 311.7 + 17.13) * 43758.5453;
@@ -182,20 +234,9 @@ export class AnalogFX {
     ctx.imageSmoothingEnabled = false;
     ctx.clearRect(0, 0, w, h);
 
-    // 0) Cambio de color GENERAL de toda la pantalla: tinte/tono que deriva despacio y con
-    //    algún salto cromático aleatorio (chroma shift global), no manchas que vuelan.
+    // 0) Micro-temblor y saltos de sincronía vertical: se dibuja la imagen real con el
+    //    desplazamiento aplicado en el propio canvas (efecto de señal, no filtro CSS).
     this.chromaTime += dt;
-    if (rb > 0.03) {
-      const drift = (this._noise(this.chromaTime * 0.35 + 4.1, 2.3) * 2 - 1) * (14 + 46 * rb);
-      const flick = rand() < dt * (1.5 + 6 * rb) ? (rand() * 2 - 1) * 35 * rb : 0;
-      const sat = 1 + (0.12 + 0.55 * rb) * (0.5 + 0.5 * s);
-      const con = 1 + 0.1 * s;
-      this.sceneCanvas.style.filter = `hue-rotate(${(drift + flick).toFixed(1)}deg) saturate(${sat.toFixed(2)}) contrast(${con.toFixed(3)})`;
-    } else if (this.sceneCanvas.style.filter) {
-      this.sceneCanvas.style.filter = '';
-    }
-
-    // 1) Micro-temblor y saltos de sincronía vertical de la imagen entera
     if (this.vslip > 0) {
       this.vslip -= dt;
     } else if (rand() < dt * (0.08 + 0.5 * s)) {
@@ -204,11 +245,13 @@ export class AnalogFX {
     }
     const jx = (rand() * 2 - 1) * (0.5 + 4.5 * s);
     const jy = this.vslip > 0 ? this.vslipOffset : 0;
-    if (s > 0.04 || Math.abs(jy) > 0.5) {
-      this.sceneCanvas.style.transform = `translate(${jx.toFixed(1)}px, ${jy.toFixed(1)}px) scale(1.02)`;
-    } else if (this.sceneCanvas.style.transform) {
-      this.sceneCanvas.style.transform = '';
-    }
+    const over = 8;
+    ctx.drawImage(src, 0, 0, sw, sh, -over + jx, -over + jy, w + over * 2, h + over * 2);
+
+    // 0b) Cambio de color físico sobre los píxeles reales de la imagen: zonas orgánicas
+    //     aleatorias que se recolorean (tono/saturación) manteniendo el brillo, más un
+    //     ligero tinte general en toda la pantalla.
+    if (rb > 0.03) this._applyColorZones(ctx, w, h, s, rb, this.chromaTime);
 
     // 2) Generar bandas de rotura / pérdida de señal
     // Líneas finas de desgarro: muchas y repartidas por toda la imagen (no bloques aislados)
@@ -538,4 +581,19 @@ export class AnalogFX {
       ctx.globalAlpha = 1;
     }
   }
+}
+
+/** Convierte HSL (h,s,l en 0..1) a RGB 0..255. */
+function hslToRgb(h, s, l) {
+  const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+  const p = 2 * l - q;
+  const hue2rgb = (t) => {
+    if (t < 0) t += 1;
+    if (t > 1) t -= 1;
+    if (t < 1 / 6) return p + (q - p) * 6 * t;
+    if (t < 1 / 2) return q;
+    if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+    return p;
+  };
+  return [Math.round(hue2rgb(h + 1 / 3) * 255), Math.round(hue2rgb(h) * 255), Math.round(hue2rgb(h - 1 / 3) * 255)];
 }
