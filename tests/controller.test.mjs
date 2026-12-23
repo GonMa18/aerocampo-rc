@@ -12,6 +12,11 @@ import {
   characterControlsFromPad,
   keyboardFlightControls,
   combineFlightControls,
+  KEYBOARD_ACTIONS,
+  DEFAULT_KEYBOARD_SETTINGS,
+  keyboardKeyLabel,
+  loadKeyboardSettings,
+  saveKeyboardSettings,
 } from '../src/input/controller.js';
 
 const gp = (axes, mapping = 'standard') => ({ axes, mapping });
@@ -287,4 +292,47 @@ test('combineFlightControls: sums and clamps pad + keyboard inputs', () => {
 
   const kbOnly = combineFlightControls(null, { throttle: 1, roll: 0, pitch: 0, yaw: -1 });
   assert.deepEqual(kbOnly, { throttle: 1, roll: 0, pitch: 0, yaw: -1 });
+});
+
+test('keyboard settings: Q/E toggles by default, remapping, persistence and key labels', () => {
+  // Defaults pedidos: Q cambia FW/MR y E cambia Estabilizado/Acro.
+  assert.equal(DEFAULT_KEYBOARD_SETTINGS.vtolToggle, 'KeyQ');
+  assert.equal(DEFAULT_KEYBOARD_SETTINGS.modeToggle, 'KeyE');
+  assert.equal(KEYBOARD_ACTIONS.find((a) => a.id === 'vtolToggle').def, 'KeyQ');
+  assert.equal(KEYBOARD_ACTIONS.find((a) => a.id === 'modeToggle').def, 'KeyE');
+
+  // Remapear el teclado cambia los controles de vuelo.
+  const custom = {
+    ...DEFAULT_KEYBOARD_SETTINGS,
+    throttleUp: 'KeyT',
+    throttleDown: 'KeyG',
+    pitchUp: 'KeyI',
+    pitchDown: 'KeyK',
+    vtolToggle: 'KeyO',
+    modeToggle: 'KeyU',
+  };
+  const c = keyboardFlightControls(new Set(['KeyT', 'KeyI']), { settings: custom });
+  assert.equal(c.throttle, 1);
+  assert.equal(c.pitch, -1); // cabeceo invertido: tecla pitchUp = morro abajo
+
+  // Persistencia en localStorage (clave aerocampo.keyboard) con merge de defaults.
+  const mem = new Map();
+  const storage = {
+    getItem: (k) => (mem.has(k) ? mem.get(k) : null),
+    setItem: (k, v) => mem.set(k, v),
+  };
+  saveKeyboardSettings(storage, { vtolToggle: 'KeyO', modeToggle: 'KeyU', throttleUp: 'KeyT' });
+  const loaded = loadKeyboardSettings(storage);
+  assert.equal(loaded.vtolToggle, 'KeyO');
+  assert.equal(loaded.modeToggle, 'KeyU');
+  assert.equal(loaded.throttleUp, 'KeyT');
+  assert.equal(loaded.throttleDown, 'KeyS');
+  const stored = JSON.parse(mem.get('aerocampo.keyboard'));
+  assert.equal(stored.vtolToggle, 'KeyO');
+
+  // Etiquetas legibles para la ventana de configuración.
+  assert.equal(keyboardKeyLabel('KeyQ'), 'Q');
+  assert.equal(keyboardKeyLabel('KeyE'), 'E');
+  assert.equal(keyboardKeyLabel('ArrowUp'), '↑');
+  assert.equal(keyboardKeyLabel('Space'), 'Espacio');
 });

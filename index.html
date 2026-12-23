@@ -40,6 +40,10 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.4"/></svg>
             <span>Cámara</span>
           </button>
+          <button id="btn-keyboard" class="top-btn" title="Configurar teclado">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h1M10 10h1M14 10h1M18 10h.01M6 14h12"/></svg>
+            <span>Teclado</span>
+          </button>
           <button id="btn-controller" class="top-btn accent" title="Configurar mando o emisora RC">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.8 8h10.4a4.4 4.4 0 0 1 4.3 5.4l-.6 2.9a2.3 2.3 0 0 1-4 1.05L15.4 16H8.6l-1.5 1.35a2.3 2.3 0 0 1-4-1.05l-.6-2.9A4.4 4.4 0 0 1 6.8 8Z"/><path d="M8 11v3.2M6.4 12.6h3.2"/><circle cx="15.4" cy="11.6" r=".9" fill="currentColor" stroke="none"/><circle cx="17.4" cy="13.4" r=".9" fill="currentColor" stroke="none"/></svg>
             <span>Mando</span>
@@ -386,6 +390,25 @@
           </div>
         </section>
 
+        <!-- KEYBOARD -->
+        <section class="modal modal-controller modal-keyboard hidden" data-modal="keyboard" role="dialog" aria-modal="true" aria-label="Configurar teclado">
+          <header class="modal-head">
+            <div>
+              <span class="eyebrow">Teclado</span>
+              <h2>Configurar teclado</h2>
+            </div>
+            <button class="modal-close" data-close title="Cerrar (Esc)" aria-label="Cerrar">✕</button>
+          </header>
+          <div class="ctrl-body">
+            <div class="kb-wrap">
+              <p class="hint">Haz clic en una tecla y pulsa la nueva tecla que quieras usar. Por defecto: <b>Q</b> cambia FW/MR y <b>E</b> cambia Estabilizado/Acro. El cabeceo del teclado va invertido (↑ baja el morro, ↓ lo sube).</p>
+              <div id="kb-list" class="kb-list"></div>
+              <p id="kb-msg" class="hint small kb-msg"></p>
+              <button id="btn-kb-reset" type="button" class="btn">Restablecer teclado</button>
+            </div>
+          </div>
+        </section>
+
         <!-- HELP -->
         <section class="modal modal-help hidden" data-modal="help" role="dialog" aria-modal="true" aria-label="Ayuda">
           <header class="modal-head">
@@ -420,8 +443,9 @@
               <div class="help-row"><span>FOV − / + (en FPV, el de la cámara a bordo)</span><span class="keys">Panel Cámara o eje 4 (centrado)</span></div>
               <div class="help-row"><span>Elevación / inclinación − / + (en FPV, la cámara)</span><span class="keys">Panel Cámara o eje 5 (centrado)</span></div>
               <div class="help-row"><span>FPV: FOV e inclinación propios de cada aeronave</span><span class="keys">Panel Cámara; se guardan por avión/dron</span></div>
-              <div class="help-row"><span>Modo de vuelo: Estabilizado ↔ Acro</span><span class="keys"><kbd>X</kbd> o eje 6 (posición)</span></div>
-              <div class="help-row"><span>Modo FW/MR (Vulture): avión ↔ dron</span><span class="keys"><kbd>V</kbd> o eje 7 (en BETAFPV, interruptor B4)</span></div>
+              <div class="help-row"><span>Modo de vuelo: Estabilizado ↔ Acro</span><span class="keys"><kbd>E</kbd> o eje 6 (posición)</span></div>
+              <div class="help-row"><span>Modo FW/MR (Vulture): avión ↔ dron</span><span class="keys"><kbd>Q</kbd> o eje 7 (en BETAFPV, interruptor B4)</span></div>
+              <div class="help-row"><span>Configurar teclas del teclado</span><span class="keys">Botón <b>Teclado</b> de la barra superior (<kbd>Q</kbd> FW/MR · <kbd>E</kbd> Estab/Acro por defecto)</span></div>
               <div class="help-row"><span>Reiniciar en el despegue</span><span class="keys"><kbd>R</kbd> o <kbd>Y</kbd></span></div>
               <div class="help-row"><span>Pausa</span><span class="keys"><kbd>P</kbd> / <kbd>Esc</kbd> o <kbd>Start</kbd></span></div>
               <div class="help-row"><span>Volver a pie</span><span class="keys"><kbd>Back</kbd> o pausa</span></div>
