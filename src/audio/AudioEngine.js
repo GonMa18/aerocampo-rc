@@ -7,6 +7,9 @@ export class AudioEngine {
     this.ctx = null;
     this.muted = false;
     this.volume = 1; // 0-1 master volume
+    this.music = 1; // 0-1 music bus
+    this.effects = 1; // 0-1 effects bus
+    this.musicNodes = null;
     this.ready = false;
     this.state = { mode: 'intro', kind: 'plane', throttle: 0, speed: 0 };
   }
@@ -48,6 +51,14 @@ export class AudioEngine {
     this.master.gain.value = this.muted ? 0 : this.volume;
     this.master.connect(ctx.destination);
 
+    // Buses separados: música y efectos, cada uno colgando del volumen general.
+    this.musicGain = ctx.createGain();
+    this.musicGain.gain.value = this.music;
+    this.musicGain.connect(this.master);
+    this.sfxGain = ctx.createGain();
+    this.sfxGain.gain.value = this.effects;
+    this.sfxGain.connect(this.master);
+
     // Engine drone: two oscillators -> lowpass -> gain
     this.engGain = ctx.createGain();
     this.engGain.gain.value = 0;
@@ -65,7 +76,7 @@ export class AudioEngine {
     this.oscBGain.gain.value = 0.22;
     this.oscA.connect(this.engFilter);
     this.oscB.connect(this.oscBGain).connect(this.engFilter);
-    this.engFilter.connect(this.engGain).connect(this.master);
+    this.engFilter.connect(this.engGain).connect(this.sfxGain);
     this.oscA.start();
     this.oscB.start();
 
@@ -90,7 +101,7 @@ export class AudioEngine {
     this.windFilter.Q.value = 0.55;
     this.windGain = ctx.createGain();
     this.windGain.gain.value = 0;
-    this.noiseSrc.connect(this.windFilter).connect(this.windGain).connect(this.master);
+    this.noiseSrc.connect(this.windFilter).connect(this.windGain).connect(this.sfxGain);
     this.noiseSrc.start();
 
     // Second noise path for motor buzz / propeller roar
@@ -104,7 +115,7 @@ export class AudioEngine {
     this.motorGain = ctx.createGain();
     this.motorGain.gain.value = 0;
     this.motorSrc.playbackRate.value = 1.3;
-    this.motorSrc.connect(this.motorFilter).connect(this.motorGain).connect(this.master);
+    this.motorSrc.connect(this.motorFilter).connect(this.motorGain).connect(this.sfxGain);
     this.motorSrc.start();
 
     this.ready = true;
@@ -183,9 +194,50 @@ export class AudioEngine {
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(Math.min(vol * this.volume, 1), t + 0.008);
     g.gain.exponentialRampToValueAtTime(0.0001, t + duration);
-    o.connect(g).connect(this.master);
+    o.connect(g).connect(this.sfxGain);
     o.start(t);
     o.stop(t + duration + 0.03);
+  }
+
+  setMusicVolume(v) {
+    const vol = Math.max(0, Math.min(1, Number(v)));
+    this.music = Number.isFinite(vol) ? vol : 1;
+    if (this.musicGain && this.ctx) this.musicGain.gain.setTargetAtTime(this.music, this.ctx.currentTime, 0.04);
+  }
+
+  setEffectsVolume(v) {
+    const vol = Math.max(0, Math.min(1, Number(v)));
+    this.effects = Number.isFinite(vol) ? vol : 1;
+    if (this.sfxGain && this.ctx) this.sfxGain.gain.setTargetAtTime(this.effects, this.ctx.currentTime, 0.04);
+  }
+
+  /** Pad ambiental suave para el menú (canal de música). */
+  startMusic() {
+    if (!this.ctx) return;
+    if (!this.musicNodes) {
+      const ctx = this.ctx;
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 520;
+      filter.Q.value = 0.7;
+      const gain = ctx.createGain();
+      gain.gain.value = 0;
+      [110, 164.81, 220, 277.18].forEach((f, i) => {
+        const o = ctx.createOscillator();
+        o.type = i % 2 ? 'sine' : 'triangle';
+        o.frequency.value = f;
+        o.detune.value = i * 4 - 6;
+        o.connect(filter);
+        o.start();
+      });
+      filter.connect(gain).connect(this.musicGain);
+      this.musicNodes = gain;
+    }
+    this.musicNodes.gain.setTargetAtTime(0.045, this.ctx.currentTime, 1.2);
+  }
+
+  stopMusic() {
+    if (this.musicNodes && this.ctx) this.musicNodes.gain.setTargetAtTime(0, this.ctx.currentTime, 0.6);
   }
 
   click() { this.blip(720, 0.045, 'triangle', 0.08 * this.volume); }
@@ -207,7 +259,7 @@ export class AudioEngine {
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(0.45 * this.volume, t + 0.015);
     g.gain.exponentialRampToValueAtTime(0.0001, t + 0.65);
-    src.connect(flt).connect(g).connect(this.master);
+    src.connect(flt).connect(g).connect(this.sfxGain);
     src.start(t);
     src.stop(t + 0.7);
     // low thump
@@ -219,7 +271,7 @@ export class AudioEngine {
     og.gain.setValueAtTime(0.0001, t);
     og.gain.exponentialRampToValueAtTime(0.38 * this.volume, t + 0.012);
     og.gain.exponentialRampToValueAtTime(0.0001, t + 0.45);
-    o.connect(og).connect(this.master);
+    o.connect(og).connect(this.sfxGain);
     o.start(t);
     o.stop(t + 0.5);
   }

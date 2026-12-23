@@ -20,6 +20,7 @@ import { CameraPanel } from './ui/CameraPanel.js';
 import { Hangar } from './ui/Hangar.js';
 import { ControllerPanel } from './ui/ControllerPanel.js';
 import { KeyboardPanel } from './ui/KeyboardPanel.js';
+import { loadGeneral, saveGeneral, resolutionScale } from './settings/general.js';
 
 /* ========================================================================== */
 /*  Almacenamiento seguro (localStorage puede no estar disponible)            */
@@ -64,7 +65,21 @@ const ui = {
   brandHome: $('#brand-home'),
   btnEnter: $('#btn-enter'),
   btnSettings: $('#btn-settings'),
-  settingsSoundSub: $('#settings-sound-sub'),
+  settingsTabs: $$('.settings-tab'),
+  settingsPanes: $$('[data-pane]'),
+  setBrightness: $('#set-brightness'),
+  setBrightnessVal: $('#set-brightness-val'),
+  setVolume: $('#set-volume'),
+  setVolumeVal: $('#set-volume-val'),
+  setMusic: $('#set-music'),
+  setMusicVal: $('#set-music-val'),
+  setEffects: $('#set-effects'),
+  setEffectsVal: $('#set-effects-val'),
+  setResolution: $('#set-resolution'),
+  setDistance: $('#set-distance'),
+  setDistanceVal: $('#set-distance-val'),
+  settingsApply: $('[data-apply]'),
+  settingsCancel: $('[data-cancel]'),
   aircraftCard: $('#aircraft-card'),
   acCat: $('#ac-cat'),
   acLevel: $('#ac-level'),
@@ -144,10 +159,11 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(60, 1, 0.08, 14000);
 const _camFwd = new THREE.Vector3();
 
+let resolutionScaleValue = 1;
 function onResize() {
   const w = window.innerWidth;
   const h = window.innerHeight;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(Math.min(2, (window.devicePixelRatio || 1) * resolutionScaleValue));
   renderer.setSize(w, h, false);
   camera.aspect = w / Math.max(1, h);
   camera.updateProjectionMatrix();
@@ -426,8 +442,67 @@ function updatePauseSub() {
   ui.pauseSub.textContent = `${def?.name || 'Aeronave'} · Cámara: ${cam}`;
 }
 
-function updateSettingsMenu() {
-  if (ui.settingsSoundSub) ui.settingsSoundSub.textContent = audio.muted ? 'Silenciado' : 'Activado';
+/* ========================================================================== */
+/*  Ajustes generales (pestaña «General» de Configuración)                     */
+/* ========================================================================== */
+
+const general = loadGeneral(storage);
+let generalDraft = { ...general };
+let generalSnapshot = null; // valores al abrir el panel, para Cancelar
+
+function applyResolution(id) {
+  resolutionScaleValue = resolutionScale(id);
+  onResize();
+}
+
+function applyDrawDistance(scale) {
+  camera.far = 14000 * scale;
+  camera.updateProjectionMatrix();
+  if (scene.fog) scene.fog.far = 7000 * scale;
+}
+
+function applyGeneralSettings(s) {
+  renderer.toneMappingExposure = s.brightness;
+  audio.setMusicVolume(s.music);
+  audio.setEffectsVolume(s.effects);
+  applyResolution(s.resolution);
+  applyDrawDistance(s.drawDistance);
+}
+
+function revertSettingsPreview() {
+  if (!generalSnapshot) return;
+  const vol = generalSnapshot.volume;
+  generalDraft = { ...general };
+  audio.setVolume(vol);
+  applyVolumeToUI(vol);
+  applyGeneralSettings(generalDraft);
+  generalSnapshot = null;
+}
+
+const pct = (v) => `${Math.round(v * 100)}%`;
+
+function setRangeFill(el) {
+  if (!el) return;
+  const min = Number(el.min);
+  const max = Number(el.max);
+  const p = max > min ? ((Number(el.value) - min) / (max - min)) * 100 : 0;
+  el.style.setProperty('--pct', `${p}%`);
+}
+
+function syncSettingsUI() {
+  const s = generalDraft;
+  if (ui.setBrightness) ui.setBrightness.value = String(s.brightness);
+  if (ui.setBrightnessVal) ui.setBrightnessVal.textContent = pct(s.brightness);
+  if (ui.setVolume) ui.setVolume.value = String(audio.volume);
+  if (ui.setVolumeVal) ui.setVolumeVal.textContent = pct(audio.volume);
+  if (ui.setMusic) ui.setMusic.value = String(s.music);
+  if (ui.setMusicVal) ui.setMusicVal.textContent = pct(s.music);
+  if (ui.setEffects) ui.setEffects.value = String(s.effects);
+  if (ui.setEffectsVal) ui.setEffectsVal.textContent = pct(s.effects);
+  if (ui.setResolution) ui.setResolution.value = s.resolution;
+  if (ui.setDistance) ui.setDistance.value = String(Math.round(s.drawDistance * 100));
+  if (ui.setDistanceVal) ui.setDistanceVal.textContent = pct(s.drawDistance);
+  for (const el of [ui.setBrightness, ui.setVolume, ui.setMusic, ui.setEffects, ui.setDistance]) setRangeFill(el);
 }
 
 const SOUND_ON_HTML = ui.btnSound.innerHTML;
@@ -472,13 +547,18 @@ function openModal(name) {
   else if (name === 'controller') controllerPanel.open();
   else if (name === 'keyboard') keyboardPanel.open();
   else if (name === 'pause') updatePauseSub();
-  else if (name === 'settings') updateSettingsMenu();
+  else if (name === 'settings') {
+    generalDraft = { ...general };
+    generalSnapshot = { ...general, volume: audio.volume };
+    syncSettingsUI();
+  }
   updatePills();
 }
 
 function closeModal() {
   if (!modal) return;
   const was = modal;
+  if (was === 'settings') revertSettingsPreview();
   if (was === 'hangar') hangar.close();
   if (was === 'controller') controllerPanel.close();
   if (was === 'keyboard') keyboardPanel.close();
@@ -500,6 +580,7 @@ function enterField() {
   mode = 'walk';
   rig.setMode('walk');
   rig.snap();
+  audio.stopMusic();
   audio.click();
   applyModeUI();
   camPanel.refresh();
@@ -529,6 +610,7 @@ function goHome() {
   applyModeUI();
   camPanel.refresh();
   updatePills();
+  audio.startMusic();
   audio.click();
 }
 
@@ -1129,16 +1211,76 @@ for (const item of $$('[data-settings]')) {
   item.addEventListener('click', () => {
     const what = item.dataset.settings;
     audio.click();
+    revertSettingsPreview();
     if (what === 'controller') openModal('controller');
     else if (what === 'keyboard') openModal('keyboard');
-    else if (what === 'sound') {
-      audio.setMuted(!audio.muted);
-      applySoundButton();
-      applyVolumeToUI(audio.volume);
-      updateSettingsMenu();
-    }
   });
 }
+
+/* Pestañas y controles del panel de configuración */
+for (const tab of ui.settingsTabs) {
+  tab.addEventListener('click', () => {
+    for (const t of ui.settingsTabs) {
+      const active = t === tab;
+      t.classList.toggle('active', active);
+      t.setAttribute('aria-selected', String(active));
+    }
+    for (const pane of ui.settingsPanes) pane.classList.toggle('hidden', pane.dataset.pane !== tab.dataset.tab);
+    audio.click();
+  });
+}
+
+const bindRange = (el, onInput) => {
+  if (!el) return;
+  el.addEventListener('input', () => {
+    onInput();
+    setRangeFill(el);
+  });
+};
+
+bindRange(ui.setBrightness, () => {
+  generalDraft.brightness = Number(ui.setBrightness.value);
+  ui.setBrightnessVal.textContent = pct(generalDraft.brightness);
+  renderer.toneMappingExposure = generalDraft.brightness;
+});
+bindRange(ui.setVolume, () => {
+  const v = Number(ui.setVolume.value);
+  ui.setVolumeVal.textContent = pct(v);
+  audio.setVolume(v);
+  applyVolumeToUI(v);
+});
+bindRange(ui.setMusic, () => {
+  generalDraft.music = Number(ui.setMusic.value);
+  ui.setMusicVal.textContent = pct(generalDraft.music);
+  audio.setMusicVolume(generalDraft.music);
+});
+bindRange(ui.setEffects, () => {
+  generalDraft.effects = Number(ui.setEffects.value);
+  ui.setEffectsVal.textContent = pct(generalDraft.effects);
+  audio.setEffectsVolume(generalDraft.effects);
+});
+bindRange(ui.setDistance, () => {
+  generalDraft.drawDistance = Number(ui.setDistance.value) / 100;
+  ui.setDistanceVal.textContent = pct(generalDraft.drawDistance);
+  applyDrawDistance(generalDraft.drawDistance);
+});
+ui.setResolution?.addEventListener('change', () => {
+  generalDraft.resolution = ui.setResolution.value;
+  applyResolution(generalDraft.resolution);
+});
+
+ui.settingsApply?.addEventListener('click', () => {
+  Object.assign(general, generalDraft);
+  saveGeneral(storage, general);
+  saveVolumePref(audio.volume);
+  generalSnapshot = null;
+  audio.confirm();
+  closeModal();
+});
+ui.settingsCancel?.addEventListener('click', () => {
+  audio.click();
+  closeModal();
+});
 
 ui.btnEnter.addEventListener('click', () => {
   audio.unlock();
@@ -1348,6 +1490,13 @@ applySoundButton();
 const savedVol = loadVolumePref();
 audio.setVolume(savedVol);
 applyVolumeToUI(savedVol);
+applyGeneralSettings(general);
+
+// La música ambiental del menú empieza en la primera interacción (los navegadores exigen gesto).
+window.addEventListener('pointerdown', () => {
+  audio.unlock();
+  if (mode === 'intro') audio.startMusic();
+}, { once: true });
 applyModeUI();
 updatePills();
 
