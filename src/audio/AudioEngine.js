@@ -2,6 +2,8 @@
  * Tiny WebAudio synth: no assets needed.
  * Engine / prop drone, wind rush, crash noise and UI blips.
  */
+import { MenuMusic } from './music.js';
+
 export class AudioEngine {
   constructor() {
     this.ctx = null;
@@ -10,7 +12,8 @@ export class AudioEngine {
     this.music = 1; // 0-1 music bus
     this.effects = 1; // 0-1 effects bus
     this.engine = 1; // 0-1 engine/wind/prop sub-bus
-    this.musicNodes = null;
+    this.menuMusic = null;
+    this.musicTrack = null;
     this.ready = false;
     this.state = { mode: 'intro', kind: 'plane', throttle: 0, speed: 0 };
   }
@@ -222,33 +225,22 @@ export class AudioEngine {
     if (this.engineGain && this.ctx) this.engineGain.gain.setTargetAtTime(this.engine, this.ctx.currentTime, 0.04);
   }
 
-  /** Pad ambiental suave para el menú (canal de música). */
-  startMusic() {
+  /** Música de fondo del menú (canal de música). */
+  startMusic(trackId) {
     if (!this.ctx) return;
-    if (!this.musicNodes) {
-      const ctx = this.ctx;
-      const filter = ctx.createBiquadFilter();
-      filter.type = 'lowpass';
-      filter.frequency.value = 520;
-      filter.Q.value = 0.7;
-      const gain = ctx.createGain();
-      gain.gain.value = 0;
-      [110, 164.81, 220, 277.18].forEach((f, i) => {
-        const o = ctx.createOscillator();
-        o.type = i % 2 ? 'sine' : 'triangle';
-        o.frequency.value = f;
-        o.detune.value = i * 4 - 6;
-        o.connect(filter);
-        o.start();
-      });
-      filter.connect(gain).connect(this.musicGain);
-      this.musicNodes = gain;
-    }
-    this.musicNodes.gain.setTargetAtTime(0.045, this.ctx.currentTime, 1.2);
+    if (trackId) this.musicTrack = trackId;
+    if (!this.menuMusic) this.menuMusic = new MenuMusic(this.ctx, this.musicGain);
+    this.menuMusic.play(this.musicTrack);
   }
 
   stopMusic() {
-    if (this.musicNodes && this.ctx) this.musicNodes.gain.setTargetAtTime(0, this.ctx.currentTime, 0.6);
+    this.menuMusic?.stop();
+  }
+
+  /** Cambia la banda sonora (en caliente si está sonando). */
+  setMusicTrack(id) {
+    this.musicTrack = id;
+    this.menuMusic?.setTrack(id);
   }
 
   click() { this.blip(720, 0.045, 'triangle', 0.08 * this.volume); }

@@ -9,6 +9,7 @@ import {
   saveGeneral,
   resolutionScale,
 } from '../src/settings/general.js';
+import { MUSIC_TRACKS } from '../src/audio/music.js';
 
 const fakeStorage = () => {
   const data = new Map();
@@ -45,6 +46,14 @@ test('normalizeGeneral: keeps a valid resolution preset', () => {
   for (const preset of RESOLUTION_PRESETS) {
     assert.equal(normalizeGeneral({ resolution: preset.id }).resolution, preset.id);
   }
+});
+
+test('normalizeGeneral: banda válida se conserva, desconocida vuelve al valor por defecto', () => {
+  for (const t of MUSIC_TRACKS) {
+    assert.equal(normalizeGeneral({ band: t.id }).band, t.id);
+  }
+  assert.equal(normalizeGeneral({ band: 'no-existe' }).band, GENERAL_DEFAULTS.band);
+  assert.equal(normalizeGeneral({ band: 42 }).band, GENERAL_DEFAULTS.band);
 });
 
 test('loadGeneral: without storage returns the defaults', () => {
