@@ -1684,3 +1684,20 @@ fieldset, .check-row { border: 0; margin: 0; padding: 0; }
 .help-card h3 { font-style: italic; font-weight: 900; text-transform: uppercase; letter-spacing: 0.03em; }
 .help-row { border-top-color: rgba(148, 197, 255, 0.12); }
 @media (max-height: 720px) { .hud-compass { top: 66px; } .hud-status { top: 120px; } }
+
+/* Pestaña Cámara dentro de Configuración */
+.cam-pane { gap: 12px; }
+.cam-pane .cam-hint { margin: 0; font-size: 12px; line-height: 1.45; color: #b9d7f0; }
+.cam-pane .cam-tabs { display: flex; gap: 6px; margin-bottom: 0; }
+.cam-pane .cam-tab { flex: 1; padding: 10px 6px; gap: 5px; }
+.cam-pane .slider-row { margin-bottom: 0; }
+.cam-pane .slider-row label {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px;
+  font: 800 11px/1 var(--font); font-style: italic; text-transform: uppercase;
+  letter-spacing: 0.08em; color: #d9f4ff;
+}
+.cam-pane .slider-row output { color: var(--cyan); font-weight: 900; }
+.cam-pane .slider-row input.settings-range { width: 100%; flex: none; }
+.cam-pane .cam-foot { margin-top: 6px; padding-top: 12px; border-top: 1px solid rgba(148, 197, 255, 0.14); }
+.cam-pane .cam-keys { font-size: 10.5px; color: var(--dim); letter-spacing: 0.04em; text-transform: uppercase; font-weight: 700; }
+.cam-pane #cam-reset { padding: 10px 22px; }

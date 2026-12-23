@@ -116,7 +116,6 @@ const ui = {
   btnSound: $('#btn-sound'),
   btnConfig: $('#btn-config'),
   ctlVolume: $('#ctl-volume'),
-  camCollapse: $('#cam-collapse'),
   canvas: $('#scene'),
 };
 
@@ -561,11 +560,12 @@ function selectSettingsTab(tabName) {
   else controllerPanel.close();
   if (tab === 'keyboard') keyboardPanel.open();
   else keyboardPanel.close();
+  if (tab === 'camera') camPanel.refresh();
 }
 
 function openModal(name) {
   // Mando y teclado viven como pestañas dentro de Configuración.
-  if (name === 'controller' || name === 'keyboard') {
+  if (name === 'controller' || name === 'keyboard' || name === 'camera') {
     if (modal !== 'settings') openModal('settings');
     selectSettingsTab(name);
     return;
@@ -1352,6 +1352,10 @@ ui.settingsReset?.addEventListener('click', () => {
     $('#btn-kb-reset')?.click();
     return;
   }
+  if (settingsTab === 'camera') {
+    $('#cam-reset')?.click();
+    return;
+  }
   if (settingsTab === 'controls') {
     $('#btn-ctrl-reset')?.click();
     $('#btn-kb-reset')?.click();
@@ -1391,7 +1395,7 @@ ui.btnHangar.addEventListener('click', () => {
   if (mode !== 'intro') openModal('hangar');
 });
 ui.btnCamera.addEventListener('click', () => {
-  if (mode !== 'intro' && !modal) ui.camCollapse.click();
+  if (mode !== 'intro') openModal('camera');
 });
 ui.btnController.addEventListener('click', () => {
   if (mode !== 'intro') openModal('controller');

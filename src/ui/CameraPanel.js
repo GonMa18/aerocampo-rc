@@ -6,8 +6,6 @@ export class CameraPanel {
   constructor(rig, { onChange } = {}) {
     this.rig = rig;
     this.onChange = onChange || (() => {});
-    this.panel = $('#camera-panel');
-    this.body = $('#cam-body');
     this.tabsEl = $('#cam-tabs');
     this.hintEl = $('#cam-hint');
     this.fovLabelEl = $('#cam-fov-label');
@@ -17,7 +15,6 @@ export class CameraPanel {
     this.angleEl = $('#cam-angle');
     this.angleVal = $('#cam-angle-val');
     this.keysEl = $('#cam-keys');
-    this.collapseBtn = $('#cam-collapse');
 
     this.tabsEl.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-cam]');
@@ -54,18 +51,10 @@ export class CameraPanel {
       this.syncValues();
       this.onChange();
     });
-
-    this.collapseBtn.addEventListener('click', () => {
-      const collapsed = this.panel.classList.toggle('collapsed');
-      this.body.classList.toggle('hidden', collapsed);
-      this.collapseBtn.textContent = collapsed ? '+' : '–';
-      this.collapseBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
-    });
   }
 
-  show(on) {
-    this.panel.classList.toggle('hidden', !on);
-  }
+  /** La cámara vive ahora en una pestaña de Configuración; su visibilidad la controla el modal. */
+  show() {}
 
   refresh() {
     const rig = this.rig;
