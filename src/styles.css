@@ -150,7 +150,12 @@ kbd {
   padding: 6px 15px 6px 7px; height: 44px;
   border-radius: 15px; background: var(--glass); border: 1px solid var(--stroke);
   backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  font: inherit; color: inherit; cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, transform 0.15s;
 }
+.brand:hover { border-color: rgba(75, 224, 245, 0.45); background: rgba(75, 224, 245, 0.08); }
+.brand:active { transform: scale(0.97); }
+.brand:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
 .brand-mark {
   width: 32px; height: 32px; border-radius: 10px;
   display: grid; place-items: center;
