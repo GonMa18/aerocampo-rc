@@ -1626,6 +1626,7 @@ updatePills();
 
 // API de depuración / pruebas automatizadas
 window.__aero = {
+  analogFX,
   get mode() { return mode; },
   get modal() { return modal; },
   get def() { return def; },

@@ -30,6 +30,7 @@ export class AnalogFX {
     this.chromaAcc = 0;
     this.lineAcc = 0;
     this.frameFlip = 0;
+    this.chromaTime = 0;
 
     // Mosaicos de ruido: blanco/gris (nieve) y coloreado (chroma).
     this.noiseTile = this._makeNoiseTile(false);
@@ -73,6 +74,20 @@ export class AnalogFX {
       this.canvas.height = ch;
       this.ctx.imageSmoothingEnabled = false;
     }
+  }
+
+  /** Ruido de valor 2D suave (para que las zonas coloreadas formen manchas orgánicas, no cuadros sueltos). */
+  _hash(ix, iy) {
+    const s = Math.sin(ix * 127.1 + iy * 311.7 + 17.13) * 43758.5453;
+    return s - Math.floor(s);
+  }
+  _noise(x, y) {
+    const ix = Math.floor(x), iy = Math.floor(y);
+    const fx = x - ix, fy = y - iy;
+    const u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+    const a = this._hash(ix, iy), b = this._hash(ix + 1, iy);
+    const c = this._hash(ix, iy + 1), d = this._hash(ix + 1, iy + 1);
+    return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
   }
 
   _fillNoise(ctx, x, y, w, h, alpha, chroma = false) {
@@ -404,6 +419,65 @@ export class AnalogFX {
       }
       ctx.restore();
     }
+    // 3g) Arcoíris general: zonas orgánicas repartidas por toda la imagen donde el color de los píxeles
+    // cambia de tono (se copia el píxel real y se recolorea manteniendo su luminosidad, como en señal analógica).
+    if (rb > 0.03) {
+      this.chromaTime += dt;
+      const cell = Math.max(9, Math.round(w / 112));
+      const cols = Math.ceil(w / cell);
+      const rows = Math.ceil(h / cell);
+      const coverage = (0.06 + 0.36 * rb) * (0.3 + 0.7 * s);
+      const threshold = 1 - coverage;
+      const t = this.chromaTime;
+      const maxRun = 4;
+      const drawRun = (row, x0, x1) => {
+        const px = x0 * cell;
+        const pw = Math.min((x1 - x0 + 1) * cell, w - px);
+        const py = row * cell;
+        const ph = Math.min(cell, h - py);
+        const nx = ((x0 + 1) * cell) / w * 7;
+        const ny = ((row + 0.5) * cell) / h * 5;
+        // Tono variable por zona (varios colores mezclados, no un solo color fijo)
+        const hue = Math.floor(this._noise(nx * 3.6 + t * 0.55, ny * 3.6 + t * 0.35) * 720) % 360;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(px, py, pw, ph);
+        ctx.clip();
+        ctx.drawImage(src, (px / w) * sw, (py / h) * sh, Math.max(1, (pw / w) * sw), Math.max(1, (ph / h) * sh), px, py, pw, ph);
+        ctx.globalCompositeOperation = 'color';
+        ctx.globalAlpha = 0.6 + 0.32 * rb;
+        ctx.fillStyle = `hsl(${hue}, 88%, 58%)`;
+        ctx.fillRect(px, py, pw, ph);
+        // Mantener algo de grano/ruido encima para que no quede plano
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.globalAlpha = 1;
+        this._fillNoise(ctx, px, py, pw, ph, 0.1 + 0.28 * s);
+        ctx.restore();
+      };
+      for (let row = 0; row < rows; row++) {
+        const ny = ((row + 0.5) * cell) / h * 5;
+        let runStart = -1;
+        let runEnd = -1;
+        for (let col = 0; col < cols; col++) {
+          const nx = (col * cell) / w * 7;
+          const v = this._noise(nx * 0.95 + t * 0.4, ny * 0.95 + t * 0.25);
+          const on = v > threshold;
+          if (on) {
+            if (runStart < 0) runStart = col;
+            runEnd = col;
+            if (runEnd - runStart + 1 >= maxRun) {
+              drawRun(row, runStart, runEnd);
+              runStart = -1;
+            }
+          } else if (runStart >= 0) {
+            drawRun(row, runStart, runEnd);
+            runStart = -1;
+          }
+        }
+        if (runStart >= 0) drawRun(row, runStart, runEnd);
+      }
+    }
+
     // 3f) Bandas verticales finas de desgarro/ruido ocasionales
     if (rand() < dt * (0.6 + 4 * s)) {
       const bx = rand() * w;
