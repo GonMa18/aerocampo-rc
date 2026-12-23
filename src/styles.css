@@ -1733,3 +1733,8 @@ fieldset, .check-row { border: 0; margin: 0; padding: 0; }
 .btn.ghost:hover { background: transparent; }
 .btn:disabled:hover { transform: none; }
 .btn:disabled:hover::after { opacity: 0; }
+/* El botón Volar se queda como estaba: naranja plano, sin deslizamiento ni L. */
+#btn-fly { background: #f98200; transform: none; }
+#btn-fly::before, #btn-fly::after { display: none; }
+#btn-fly:hover { background: #ffa333; transform: none; }
+#btn-fly:active { background: #e07300; transform: translateY(1px) scale(0.98); }
