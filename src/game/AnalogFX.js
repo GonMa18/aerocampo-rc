@@ -156,6 +156,7 @@ export class AnalogFX {
       if (this.wasActive) {
         ctx.clearRect(0, 0, this.w, this.h);
         this.sceneCanvas.style.transform = '';
+        this.sceneCanvas.style.filter = '';
         this.bands.length = 0;
         this.vtears.length = 0;
         this.smudges.length = 0;
@@ -180,6 +181,19 @@ export class AnalogFX {
     this.frameFlip ^= 1;
     ctx.imageSmoothingEnabled = false;
     ctx.clearRect(0, 0, w, h);
+
+    // 0) Cambio de color GENERAL de toda la pantalla: tinte/tono que deriva despacio y con
+    //    algún salto cromático aleatorio (chroma shift global), no manchas que vuelan.
+    this.chromaTime += dt;
+    if (rb > 0.03) {
+      const drift = (this._noise(this.chromaTime * 0.35 + 4.1, 2.3) * 2 - 1) * (14 + 46 * rb);
+      const flick = rand() < dt * (1.5 + 6 * rb) ? (rand() * 2 - 1) * 35 * rb : 0;
+      const sat = 1 + (0.12 + 0.55 * rb) * (0.5 + 0.5 * s);
+      const con = 1 + 0.1 * s;
+      this.sceneCanvas.style.filter = `hue-rotate(${(drift + flick).toFixed(1)}deg) saturate(${sat.toFixed(2)}) contrast(${con.toFixed(3)})`;
+    } else if (this.sceneCanvas.style.filter) {
+      this.sceneCanvas.style.filter = '';
+    }
 
     // 1) Micro-temblor y saltos de sincronía vertical de la imagen entera
     if (this.vslip > 0) {
@@ -419,52 +433,32 @@ export class AnalogFX {
       }
       ctx.restore();
     }
-    // 3g) Arcoíris general: zonas orgánicas repartidas por toda la imagen donde el color de los píxeles
-    // cambia de tono (se copia el píxel real y se recolorea manteniendo su luminosidad, como en señal analógica).
+    // 3g) Cambios de color en píxeles pequeños y dispersos por toda la pantalla (chroma noise fino):
+    //     se copia ese trozo real de imagen y se le cambia el tono manteniendo la luminosidad.
     if (rb > 0.03) {
-      this.chromaTime += dt;
-      const cell = Math.max(13, Math.round(w / 66));
-      const cols = Math.ceil(w / cell);
-      const rows = Math.ceil(h / cell);
-      // Densidad de motas de color por fotograma (aleatoria: nunca es el mismo patrón)
-      const coverage = (0.12 + 0.55 * rb) * (0.35 + 0.65 * s);
-      const density = 0.4 + 0.5 * rb;
       const t = this.chromaTime;
-      const drawCell = (col, row) => {
-        const baseX = col * cell;
-        const baseY = row * cell;
-        // Tamaño y posición ligeramente irregulares (evita el aspecto de cuadrícula/pegote)
-        const jx = (rand() - 0.5) * cell * 0.9;
-        const jy = (rand() - 0.5) * cell * 0.9;
-        const px = baseX + jx;
-        const py = baseY + jy;
-        const pw = cell * (0.35 + rand() * 0.85);
-        const ph = Math.max(1, cell * (0.18 + rand() * 0.7));
-        if (px + pw < 0 || px > w || py + ph < 0 || py > h) return;
-        const nx = (col * cell) / w * 7;
-        const ny = (row * cell) / h * 5;
-        const hue = Math.floor((this._noise(nx * 4.2 + t * 1.1, ny * 4.2 + t * 0.75) * 720 + rand() * 90)) % 360;
+      const attempts = Math.floor(70 + 520 * rb * (0.4 + 0.6 * s));
+      for (let i = 0; i < attempts; i++) {
+        const nx = (rand() * 1.0) * 16 + t * 0.5;
+        const ny = (rand() * 1.0) * 12 + t * 0.35;
+        // Solo se colorean algunas zonas (envolvente suave que cambia con el tiempo)
+        const env = this._noise(nx * 1.3 + 5.3, ny * 1.3 + 1.7);
+        if (env < 1 - (0.18 + 0.55 * rb) * (0.4 + 0.6 * s)) continue;
+        const px = rand() * w;
+        const py = rand() * h;
+        const pw = 2 + rand() * 6;
+        const ph = 1 + rand() * 4;
+        const hue = Math.floor((this._noise(nx * 5.1, ny * 5.1) * 720 + rand() * 120)) % 360;
         ctx.save();
         ctx.beginPath();
         ctx.rect(px, py, pw, ph);
         ctx.clip();
-        const sx = Math.max(0, (px / w) * sw);
-        const sy = Math.max(0, (py / h) * sh);
-        ctx.drawImage(src, sx, sy, Math.max(1, (pw / w) * sw), Math.max(1, (ph / h) * sh), px, py, pw, ph);
+        ctx.drawImage(src, (px / w) * sw, (py / h) * sh, Math.max(1, (pw / w) * sw), Math.max(1, (ph / h) * sh), px, py, pw, ph);
         ctx.globalCompositeOperation = 'color';
-        ctx.globalAlpha = 0.45 + 0.45 * rb * (0.5 + 0.5 * rand());
+        ctx.globalAlpha = 0.4 + 0.5 * rb * (0.5 + 0.5 * rand());
         ctx.fillStyle = `hsl(${hue}, 90%, 57%)`;
         ctx.fillRect(px, py, pw, ph);
         ctx.restore();
-      };
-      for (let row = 0; row < rows; row++) {
-        const ny = ((row + 0.5) * cell) / h * 5;
-        for (let col = 0; col < cols; col++) {
-          const nx = (col * cell) / w * 7;
-          // Envolvente orgánica en movimiento (zonas donde hay más probabilidad de color)
-          const env = this._noise(nx * 0.85 + t * 0.9 + 3.7, ny * 0.85 + t * 0.55);
-          if (env > 1 - coverage && rand() < density) drawCell(col, row);
-        }
       }
     }
 
