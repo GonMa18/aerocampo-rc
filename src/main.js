@@ -1307,13 +1307,6 @@ ui.settingsApply?.addEventListener('click', () => {
   generalSnapshot = { ...general, volume: audio.volume };
   audio.confirm();
 });
-// Tras pulsar Aplicar, el botón queda en su sitio (sin el desplazamiento del hover) hasta sacar el ratón.
-ui.settingsApply?.addEventListener('click', () => {
-  ui.settingsApply.classList.add('settle');
-});
-ui.settingsApply?.addEventListener('pointerleave', () => {
-  ui.settingsApply.classList.remove('settle');
-});
 ui.settingsCancel?.addEventListener('click', () => {
   audio.click();
   closeModal();

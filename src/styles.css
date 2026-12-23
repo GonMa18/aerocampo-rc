@@ -911,7 +911,8 @@ input.settings-range[type="range"]:focus-visible { outline: 2px solid rgba(34, 2
   transform: skewX(-18deg) translateX(2px);
 }
 /* Aplicar con el estilo de la cruz de cerrar: caja oscura, texto claro y L naranja
-   abajo a la izquierda que se revela al pasar el ratón; al pulsar se hunde y la esconde. */
+   abajo a la izquierda que se revela al pasar el ratón; al pulsar la caja se desliza
+   de vuelta para cubrir la L, igual que al quitar el ratón. */
 .settings-btn.primary {
   color: #eaf4ff;
   background: transparent;
@@ -919,7 +920,6 @@ input.settings-range[type="range"]:focus-visible { outline: 2px solid rgba(34, 2
   border-radius: 2px;
   clip-path: none;
   transform: skewX(-8deg);
-  transition: transform 0.07s ease;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
 }
 .settings-btn.primary::after {
@@ -928,28 +928,22 @@ input.settings-range[type="range"]:focus-visible { outline: 2px solid rgba(34, 2
     linear-gradient(#f98200, #f98200) left bottom / 5px 100% no-repeat,
     linear-gradient(#f98200, #f98200) left bottom / 100% 5px no-repeat;
   border-radius: 2px;
-  opacity: 0; transition: opacity 0.07s ease;
+  opacity: 0; transition: opacity 0.1s ease;
 }
 .settings-btn.primary::before {
   content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
   background: #16293d;
   border-radius: 2px;
-  transition: transform 0.07s ease;
+  transition: transform 0.1s ease;
 }
-.settings-btn.primary .btn-label { display: inline-block; transform: skewX(8deg); transition: transform 0.07s ease; }
-.settings-btn.primary:hover { color: #fff; transform: skewX(-8deg); }
+.settings-btn.primary .btn-label { display: inline-block; transform: skewX(8deg); transition: transform 0.1s ease; }
+.settings-btn.primary:hover { color: #fff; }
 .settings-btn.primary:hover::after { opacity: 1; }
 .settings-btn.primary:hover::before { transform: translate(4px, -4px); }
 .settings-btn.primary:hover .btn-label { transform: skewX(8deg) translate(4px, -4px); }
-.settings-btn.primary:active { transform: skewX(-8deg) scale(0.94); }
-/* Al pulsar/soltar vuelve a la posición previa al hover y se queda ahí hasta sacar el ratón. */
-.settings-btn.primary:active::after,
-.settings-btn.primary.settle::after { opacity: 0; }
-.settings-btn.primary:active::before,
-.settings-btn.primary.settle::before { transform: none; }
-.settings-btn.primary:active .btn-label,
-.settings-btn.primary.settle .btn-label { transform: skewX(8deg); }
-.settings-btn.primary.settle:hover { color: #eaf4ff; }
+.settings-btn.primary:active::after { opacity: 0; }
+.settings-btn.primary:active::before { transform: none; }
+.settings-btn.primary:active .btn-label { transform: skewX(8deg); }
 .settings-btn:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
 
 /* Scrollbars */
