@@ -126,6 +126,7 @@ En el modal **Mando** (icono de mando en la barra superior) puedes:
 - Calibrar el mando paso a paso.
 - Invertir alabeo, cabeceo o guiñada respecto al valor por defecto (el cabeceo ya viene invertido por defecto), y ajustar zona muerta y expo.
 - Asignar los **ejes extra** de FOV de cámara, inclinación de cámara, modo Estabilizado/Acro y modo FW/MR (VTOL). Si el mando no reporta el eje 7 (p. ej. BETAFPV en Windows, que expone 7 ejes 0–6 y manda el interruptor como B4), el Eje 7 usa automáticamente el botón configurado en **Modo FW/MR (botón)** (por defecto B4); también puedes elegir otro botón o desactivarlo.
+- Elegir el **mando activo** si hay varios conectados (por ejemplo, un mando PS4 y la BETAFPV). Se recuerda el último mando usado; si conectas uno nuevo (p. ej. PS4) y no aparece en la lista, pulsa un botón en él con el modal abierto.
 
 En el modal **Teclado** (botón **Teclado** de la barra superior) puedes reasignar todas las teclas de vuelo (gas, giro, cabeceo, alabeo), las teclas de cámara desde el suelo, los cambios de modo (**Q** FW/MR y **E** Estabilizado/Acro por defecto), cámara, reaparecer y pausa. La configuración se guarda en `aerocampo.keyboard` y el botón **Restablecer teclado** vuelve a los valores por defecto.
 

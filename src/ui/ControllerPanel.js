@@ -90,6 +90,8 @@ export class ControllerPanel {
     this.isOpen = false;
 
     this.padStatus = $('#pad-status');
+    this.padSelect = $('#ctrl-pad-select');
+    this._padOptsKey = '';
     this.modeEl = $('#ctrl-mode');
     this.hintEl = $('#ctrl-hint');
     this.axisBars = $('#axis-bars');
@@ -137,6 +139,15 @@ export class ControllerPanel {
       this._refreshHint();
     });
     this.modeEl.addEventListener('blur', () => this.modeEl.blur());
+    if (this.padSelect) {
+      this.padSelect.addEventListener('change', () => {
+        const index = Number(this.padSelect.value);
+        if (Number.isFinite(index) && index >= 0) this.input.selectPad(index);
+        this.onFeedback('click');
+        this._refreshHint();
+        this.padSelect.blur();
+      });
+    }
 
     // Selectores de ejes/botones extra (cámara FOV, inclinación, modo de vuelo y FW/MR)
     for (const [key, el] of [
@@ -241,7 +252,7 @@ export class ControllerPanel {
 
   syncSettingsUI() {
     const s = this.input.settings;
-    this.modeEl.value = ['auto', 'standard', 'rc', 'custom'].includes(s.mode) ? s.mode : 'auto';
+    this._syncModeSelect();
     for (const key of ['roll', 'pitch', 'yaw']) {
       this.inv[key].checked = !!s.invert?.[key];
     }
@@ -249,9 +260,40 @@ export class ControllerPanel {
     setRange(this.expo, s.expo);
     this.dzVal.textContent = Number(s.deadzone).toFixed(2);
     this.expoVal.textContent = Number(s.expo).toFixed(2);
+    this._refreshPadSelect(true);
     this._refreshAxisSelects(true);
     this._refreshButtonSelect(true);
     this._refreshHint();
+  }
+
+  /** Muestra el esquema realmente activo (p. ej. si un mando estándar ignora la calibración custom de otro). */
+  _syncModeSelect() {
+    const s = this.input.settings || {};
+    const shown = s.mode === 'custom' && this.input.mapping?.id !== 'custom' ? 'auto' : s.mode;
+    const value = ['auto', 'standard', 'rc', 'custom'].includes(shown) ? shown : 'auto';
+    if (this.modeEl && this.modeEl.value !== value) this.modeEl.value = value;
+  }
+
+  /** Rellena el selector de mando activo con todos los gamepads conectados. */
+  _refreshPadSelect(force = false) {
+    if (!this.padSelect) return;
+    const pads = typeof this.input.listPads === 'function' ? this.input.listPads() : [];
+    const active = this.input.padIndex ?? -1;
+    const key = `${pads.map((p) => `${p.index}:${p.id}`).join('|')}::${active}`;
+    if (!force && this._padOptsKey === key) return;
+    this._padOptsKey = key;
+    let html = '';
+    if (!pads.length) {
+      html = '<option value="-1">Sin mandos detectados</option>';
+    } else {
+      for (const p of pads) {
+        const label = `Mando ${p.index + 1}: ${shortPadName(p.id)} (índice ${p.index})${p.mapping === 'standard' ? ' · estándar' : ''}`;
+        html += `<option value="${p.index}">${esc(label)}</option>`;
+      }
+    }
+    this.padSelect.innerHTML = html;
+    this.padSelect.value = pads.some((p) => p.index === active) ? String(active) : '-1';
+    this.padSelect.disabled = !pads.length;
   }
 
   /** Rellena el desplegable del botón FW/MR con todos los botones posibles del mando. */
@@ -418,6 +460,7 @@ export class ControllerPanel {
     this.padStatus.classList.toggle('ok', connected);
 
     // Barras y controles: todos los ejes reportados + los configurados aunque no lleguen
+    this._refreshPadSelect();
     this._refreshAxisSelects();
     this._refreshButtonSelect();
     const s = input.settings || {};
@@ -460,6 +503,7 @@ export class ControllerPanel {
     setSigned(this.ctl.pitch, c.pitch);
     setSigned(this.ctl.yaw, c.yaw);
 
+    this._syncModeSelect();
     this._refreshHint();
     if (input.wizard) {
       renderAxisBars(this.wizAxes, axes, { mini: true });
