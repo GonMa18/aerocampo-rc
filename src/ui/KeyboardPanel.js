@@ -126,7 +126,7 @@ export class KeyboardPanel {
             const cap = this.capturing === a.id;
             const shown = cap ? '…' : keyboardKeyLabel(this.settings[a.id]);
             const aria = cap ? 'pulsa una tecla' : shown;
-            return `<div class="kb-row"><span class="kb-label">${esc(a.label)}</span><button type="button" class="kb-key${cap ? ' capturing' : ''}" data-kb-action="${a.id}" aria-label="${esc(a.label)}: ${esc(aria)}">${esc(shown)}</button></div>`;
+            return `<div class="kb-row"><span class="kb-label">${esc(a.label)}</span><button type="button" class="kb-key${cap ? ' capturing' : ''}" data-kb-action="${a.id}" aria-label="${esc(a.label)}: ${esc(aria)}"><span class="btn-label">${esc(shown)}</span></button></div>`;
           })
           .join('')}
       </div>`

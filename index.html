@@ -273,166 +273,6 @@
           </div>
         </section>
 
-        <!-- CONTROLLER -->
-        <section class="modal modal-controller hidden" data-modal="controller" role="dialog" aria-modal="true" aria-label="Configurar mando">
-          <header class="modal-head">
-            <div>
-              <span class="eyebrow">Mando y emisora</span>
-              <h2>Configurar control</h2>
-            </div>
-            <button class="modal-close" data-close title="Cerrar (Esc)" aria-label="Cerrar">✕</button>
-          </header>
-          <div class="ctrl-body">
-            <div class="ctrl-col">
-              <div id="pad-status" class="pad-status"><span class="dot"></span><div><b>Buscando mando…</b><span>Conecta tu mando o emisora por USB o Bluetooth.</span></div></div>
-              <div class="field">
-                <label for="ctrl-pad-select">Mando activo</label>
-                <div class="select-wrap"><select id="ctrl-pad-select" aria-label="Mando activo"></select></div>
-                <p id="ctrl-pad-note" class="hint small">Si conectas un mando nuevo (p. ej. PS4) y no aparece, pulsa un botón en él con esta ventana abierta.</p>
-              </div>
-              <div class="field">
-                <label for="ctrl-mode">Esquema de ejes</label>
-                <div class="select-wrap">
-                  <select id="ctrl-mode">
-                    <option value="auto">Automático (según el mando)</option>
-                    <option value="standard">Mando estándar (Xbox / PlayStation)</option>
-                    <option value="rc">Emisora RC (AETR)</option>
-                    <option value="custom">Personalizado (calibrado)</option>
-                  </select>
-                </div>
-                <p id="ctrl-hint" class="hint"></p>
-              </div>
-              <div class="readout">
-                <h4>Lectura en vivo</h4>
-                <div id="axis-bars" class="axis-bars"></div>
-                <div class="readout-sub">
-                  <h4>Botones / canales analógicos</h4>
-                  <div id="pad-buttons" class="btn-live-grid"></div>
-                </div>
-                <div class="controls-grid">
-                  <div class="ctl-tile thr"><span>Gas</span><b id="ctl-thr">0%</b></div>
-                  <div class="ctl-tile"><span>Alabeo</span><b id="ctl-roll">0.00</b></div>
-                  <div class="ctl-tile"><span>Cabeceo</span><b id="ctl-pitch">0.00</b></div>
-                  <div class="ctl-tile"><span>Guiñada</span><b id="ctl-yaw">0.00</b></div>
-                </div>
-              </div>
-            </div>
-            <div class="ctrl-col">
-              <div class="panel-box wizard hidden" id="wizard">
-                <div class="wizard-head">
-                  <span class="eyebrow">Asistente de calibración</span>
-                  <span id="wiz-progress">Paso 1 de 6</span>
-                </div>
-                <div class="wiz-dots" id="wiz-dots"></div>
-                <h4 id="wiz-title"></h4>
-                <p id="wiz-text" class="wiz-text"></p>
-                <div id="wiz-axes" class="axis-bars mini"></div>
-                <p id="wiz-msg" class="wiz-msg"></p>
-                <div class="wiz-actions">
-                  <button id="btn-wiz-capture" class="btn primary">Capturar</button>
-                  <button id="btn-wiz-cancel" class="btn">Cancelar</button>
-                </div>
-                <p class="hint small">Con mando: pulsa el botón <kbd>A</kbd> para capturar.</p>
-              </div>
-              <div class="field">
-                <label>Controles extra (cámara y modos de vuelo)</label>
-                <div class="axis-map-grid">
-                  <div class="axis-map-field">
-                    <span>FOV cámara</span>
-                    <div class="select-wrap"><select id="ctrl-axis-cam" aria-label="Eje FOV de cámara"></select></div>
-                  </div>
-                  <div class="axis-map-field">
-                    <span>Inclinación cámara</span>
-                    <div class="select-wrap"><select id="ctrl-axis-cam2" aria-label="Eje inclinación de cámara"></select></div>
-                  </div>
-                  <div class="axis-map-field">
-                    <span>Modo Estab./Acro (eje)</span>
-                    <div class="select-wrap"><select id="ctrl-axis-mode" aria-label="Eje modo de vuelo"></select></div>
-                  </div>
-                  <div class="axis-map-field">
-                    <span>Modo FW/MR (eje)</span>
-                    <div class="select-wrap"><select id="ctrl-axis-vtol" aria-label="Eje modo FW/MR"></select></div>
-                  </div>
-                  <div class="axis-map-field">
-                    <span>Modo Estab./Acro (botón)</span>
-                    <div class="select-wrap"><select id="ctrl-btn-mode" aria-label="Botón modo Estab./Acro"></select></div>
-                  </div>
-                  <div class="axis-map-field">
-                    <span>Modo FW/MR (botón)</span>
-                    <div class="select-wrap"><select id="ctrl-btn-vtol" aria-label="Botón modo FW/MR"></select></div>
-                  </div>
-                  <div class="axis-map-field">
-                    <span>Cámara ángulo − (botón)</span>
-                    <div class="select-wrap"><select id="ctrl-btn-angle-down" aria-label="Botón bajar ángulo de cámara"></select></div>
-                  </div>
-                  <div class="axis-map-field">
-                    <span>Cámara ángulo + (botón)</span>
-                    <div class="select-wrap"><select id="ctrl-btn-angle-up" aria-label="Botón subir ángulo de cámara"></select></div>
-                  </div>
-                  <div class="axis-map-field">
-                    <span>FOV cámara − (botón)</span>
-                    <div class="select-wrap"><select id="ctrl-btn-fov-down" aria-label="Botón bajar FOV de cámara"></select></div>
-                  </div>
-                  <div class="axis-map-field">
-                    <span>FOV cámara + (botón)</span>
-                    <div class="select-wrap"><select id="ctrl-btn-fov-up" aria-label="Botón subir FOV de cámara"></select></div>
-                  </div>
-                  <div class="axis-map-field">
-                    <span>Reiniciar / reaparecer (botón)</span>
-                    <div class="select-wrap"><select id="ctrl-btn-retry" aria-label="Botón reiniciar"></select></div>
-                  </div>
-                  <div class="axis-map-field">
-                    <span>Cambiar cámara (botón)</span>
-                    <div class="select-wrap"><select id="ctrl-btn-cycle-camera" aria-label="Botón cambiar cámara"></select></div>
-                  </div>
-                </div>
-                <p class="hint small">Por defecto: eje 4 = FOV, eje 5 = inclinación, eje 6 = Estabilizado/Acro (abajo Acro, arriba Estabilizado) y eje 7 = FW/MR en la Vulture (abajo MR multirrotor, arriba FW ala fija). Centro = no toca. En mandos que solo reportan 7 ejes (0–6), como la BETAFPV en Windows, el Eje 7 lee automáticamente el interruptor B4 (pulsado = MR, suelto = FW). En mandos estándar (PS4/Xbox): B4 = FW/MR, B5 = Estabilizado/Acro, B6 = reiniciar, B7 = cambiar cámara, B13/B12 = bajar/subir inclinación de cámara y B14/B15 = bajar/subir FOV. En BETAFPV se mantiene B4 = FW/MR; B6/B7 son las posiciones del interruptor de 3 posiciones del eje 6 y no cambian el ángulo. Todo se puede cambiar y «Ninguno» desactiva un canal.</p>
-              </div>
-              <div class="field">
-                <label>Ajuste fino</label>
-                <div class="check-row">
-                  <label class="check"><input type="checkbox" id="inv-roll" /> Invertir alabeo</label>
-                  <label class="check"><input type="checkbox" id="inv-pitch" /> Invertir cabeceo</label>
-                  <label class="check"><input type="checkbox" id="inv-yaw" /> Invertir guiñada</label>
-                  <label class="check"><input type="checkbox" id="ctrl-throttle-center" /> Throttle 0 en el centro (sin tocar = parado)</label>
-                </div>
-              </div>
-              <div class="slider-row">
-                <label for="ctrl-dz">Zona muerta <output id="ctrl-dz-val">0.07</output></label>
-                <input type="range" id="ctrl-dz" min="0" max="0.3" step="0.01" value="0.07" />
-              </div>
-              <div class="slider-row">
-                <label for="ctrl-expo">Expo (suavizado del centro) <output id="ctrl-expo-val">0.25</output></label>
-                <input type="range" id="ctrl-expo" min="0" max="0.8" step="0.05" value="0.25" />
-              </div>
-              <div class="ctrl-actions">
-                <button id="btn-calibrate" class="btn primary">Calibrar mando</button>
-                <button id="btn-ctrl-reset" class="btn">Restablecer</button>
-              </div>
-              <p class="hint small">Consejo: si usas una emisora RC por USB, actívala en modo «Joystick / HID» y mueve un stick para que el navegador la detecte. Los mandos Xbox/PlayStation suelen funcionar directamente.</p>
-            </div>
-          </div>
-        </section>
-
-        <!-- KEYBOARD -->
-        <section class="modal modal-controller modal-keyboard hidden" data-modal="keyboard" role="dialog" aria-modal="true" aria-label="Configurar teclado">
-          <header class="modal-head">
-            <div>
-              <span class="eyebrow">Teclado</span>
-              <h2>Configurar teclado</h2>
-            </div>
-            <button class="modal-close" data-close title="Cerrar (Esc)" aria-label="Cerrar">✕</button>
-          </header>
-          <div class="ctrl-body">
-            <div class="kb-wrap">
-              <p class="hint">Haz clic en una tecla y pulsa la nueva tecla que quieras usar. Por defecto: <b>Q</b> cambia FW/MR y <b>E</b> cambia Estabilizado/Acro. El cabeceo del teclado va invertido (↑ baja el morro, ↓ lo sube).</p>
-              <div id="kb-list" class="kb-list"></div>
-              <p id="kb-msg" class="hint small kb-msg"></p>
-              <button id="btn-kb-reset" type="button" class="btn">Restablecer teclado</button>
-            </div>
-          </div>
-        </section>
-
         <!-- HELP -->
         <section class="modal modal-help hidden" data-modal="help" role="dialog" aria-modal="true" aria-label="Ayuda">
           <header class="modal-head">
@@ -509,6 +349,8 @@
           <nav class="settings-tabs" role="tablist" aria-label="Secciones de ajustes">
             <button type="button" class="settings-tab active" data-tab="general" role="tab" aria-selected="true"><svg class="tab-icon" viewBox="0 0 16 16" aria-hidden="true"><g stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 4h12M2 8h12M2 12h12"/><circle cx="5" cy="4" r="1.9" fill="currentColor" stroke="none"/><circle cx="10" cy="8" r="1.9" fill="currentColor" stroke="none"/><circle cx="7" cy="12" r="1.9" fill="currentColor" stroke="none"/></g></svg><span class="btn-label">General</span></button>
             <button type="button" class="settings-tab" data-tab="controls" role="tab" aria-selected="false"><svg class="tab-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 2.3a3.4 3.4 0 0 0-4.2 4.2l-3.6 3.6a1.25 1.25 0 0 0 1.8 1.8l3.6-3.6a3.4 3.4 0 0 0 4.2-4.2l-2.1 2.1-1.8-.4-.4-1.8 2.1-2.1z" fill="currentColor"/></svg><span class="btn-label">Controles</span></button>
+            <button type="button" class="settings-tab" data-tab="controller" role="tab" aria-selected="false"><svg class="tab-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.2 4.5h7.6c1.7 0 3 1.3 3.1 3l.2 2.6c.1 1.2-.9 2.2-2.1 2.1-.7-.1-1.3-.5-1.7-1.1l-.5-.8H5.2l-.5.8c-.4.6-1 1-1.7 1.1-1.2.1-2.2-.9-2.1-2.1l.2-2.6c.1-1.7 1.4-3 3.1-3z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M4.6 6.2v2.6M3.3 7.5h2.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="10.6" cy="6.7" r=".9" fill="currentColor"/><circle cx="12.2" cy="8.3" r=".9" fill="currentColor"/></svg><span class="btn-label">Mando</span></button>
+            <button type="button" class="settings-tab" data-tab="keyboard" role="tab" aria-selected="false"><svg class="tab-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="3.8" width="13" height="8.4" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M4 6.3h.01M6.5 6.3h.01M9 6.3h.01M11.5 6.3h.01M4.5 8.6h.01M7 8.6h.01M9.5 8.6h.01M12 8.6h-.01M5.2 10.4h5.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span class="btn-label">Teclado</span></button>
           </nav>
           <div class="settings-body">
             <div class="settings-pane" data-pane="general">
@@ -566,6 +408,134 @@
                 <span class="settings-name">Teclado</span>
                 <span class="settings-sub">Reasignar teclas</span>
               </button>
+            </div>
+            <div class="settings-pane ctrl-pane hidden" data-pane="controller">
+              <div id="pad-status" class="pad-status"><span class="dot"></span><div><b>Buscando mando…</b><span>Conecta tu mando o emisora por USB o Bluetooth.</span></div></div>
+              <div class="ctrl-grid2">
+                <div class="field">
+                  <label for="ctrl-pad-select">Mando activo</label>
+                  <select id="ctrl-pad-select" class="settings-select" aria-label="Mando activo"></select>
+                  <p id="ctrl-pad-note" class="hint small">Si conectas un mando nuevo (p. ej. PS4) y no aparece, pulsa un botón en él con esta ventana abierta.</p>
+                </div>
+                <div class="field">
+                  <label for="ctrl-mode">Esquema de ejes</label>
+                  <select id="ctrl-mode" class="settings-select">
+                    <option value="auto">Automático (según el mando)</option>
+                    <option value="standard">Mando estándar (Xbox / PlayStation)</option>
+                    <option value="rc">Emisora RC (AETR)</option>
+                    <option value="custom">Personalizado (calibrado)</option>
+                  </select>
+                </div>
+              </div>
+              <p id="ctrl-hint" class="hint"></p>
+              <h3 class="settings-section">Lectura en vivo</h3>
+              <div class="readout">
+                <div id="axis-bars" class="axis-bars"></div>
+                <div class="readout-sub">
+                  <h4>Botones / canales analógicos</h4>
+                  <div id="pad-buttons" class="btn-live-grid"></div>
+                </div>
+                <div class="controls-grid">
+                  <div class="ctl-tile thr"><span>Gas</span><b id="ctl-thr">0%</b></div>
+                  <div class="ctl-tile"><span>Alabeo</span><b id="ctl-roll">0.00</b></div>
+                  <div class="ctl-tile"><span>Cabeceo</span><b id="ctl-pitch">0.00</b></div>
+                  <div class="ctl-tile"><span>Guiñada</span><b id="ctl-yaw">0.00</b></div>
+                </div>
+              </div>
+              <div class="panel-box wizard hidden" id="wizard">
+                <div class="wizard-head">
+                  <span class="eyebrow">Asistente de calibración</span>
+                  <span id="wiz-progress">Paso 1 de 6</span>
+                </div>
+                <div class="wiz-dots" id="wiz-dots"></div>
+                <h4 id="wiz-title"></h4>
+                <p id="wiz-text" class="wiz-text"></p>
+                <div id="wiz-axes" class="axis-bars mini"></div>
+                <p id="wiz-msg" class="wiz-msg"></p>
+                <div class="wiz-actions">
+                  <button id="btn-wiz-capture" class="settings-btn primary"><span class="btn-label">Capturar</span></button>
+                  <button id="btn-wiz-cancel" class="settings-btn ghost"><span class="btn-label">Cancelar</span></button>
+                </div>
+                <p class="hint small">Con mando: pulsa el botón <kbd>A</kbd> para capturar.</p>
+              </div>
+              <h3 class="settings-section">Controles extra</h3>
+              <div class="axis-map-grid">
+                <div class="axis-map-field">
+                  <span>FOV cámara</span>
+                  <select id="ctrl-axis-cam" class="settings-select" aria-label="Eje FOV de cámara"></select>
+                </div>
+                <div class="axis-map-field">
+                  <span>Inclinación cámara</span>
+                  <select id="ctrl-axis-cam2" class="settings-select" aria-label="Eje inclinación de cámara"></select>
+                </div>
+                <div class="axis-map-field">
+                  <span>Modo Estab./Acro (eje)</span>
+                  <select id="ctrl-axis-mode" class="settings-select" aria-label="Eje modo de vuelo"></select>
+                </div>
+                <div class="axis-map-field">
+                  <span>Modo FW/MR (eje)</span>
+                  <select id="ctrl-axis-vtol" class="settings-select" aria-label="Eje modo FW/MR"></select>
+                </div>
+                <div class="axis-map-field">
+                  <span>Modo Estab./Acro (botón)</span>
+                  <select id="ctrl-btn-mode" class="settings-select" aria-label="Botón modo Estab./Acro"></select>
+                </div>
+                <div class="axis-map-field">
+                  <span>Modo FW/MR (botón)</span>
+                  <select id="ctrl-btn-vtol" class="settings-select" aria-label="Botón modo FW/MR"></select>
+                </div>
+                <div class="axis-map-field">
+                  <span>Cámara ángulo − (botón)</span>
+                  <select id="ctrl-btn-angle-down" class="settings-select" aria-label="Botón bajar ángulo de cámara"></select>
+                </div>
+                <div class="axis-map-field">
+                  <span>Cámara ángulo + (botón)</span>
+                  <select id="ctrl-btn-angle-up" class="settings-select" aria-label="Botón subir ángulo de cámara"></select>
+                </div>
+                <div class="axis-map-field">
+                  <span>FOV cámara − (botón)</span>
+                  <select id="ctrl-btn-fov-down" class="settings-select" aria-label="Botón bajar FOV de cámara"></select>
+                </div>
+                <div class="axis-map-field">
+                  <span>FOV cámara + (botón)</span>
+                  <select id="ctrl-btn-fov-up" class="settings-select" aria-label="Botón subir FOV de cámara"></select>
+                </div>
+                <div class="axis-map-field">
+                  <span>Reiniciar / reaparecer (botón)</span>
+                  <select id="ctrl-btn-retry" class="settings-select" aria-label="Botón reiniciar"></select>
+                </div>
+                <div class="axis-map-field">
+                  <span>Cambiar cámara (botón)</span>
+                  <select id="ctrl-btn-cycle-camera" class="settings-select" aria-label="Botón cambiar cámara"></select>
+                </div>
+              </div>
+              <p class="hint small">Por defecto: eje 4 = FOV, eje 5 = inclinación, eje 6 = Estabilizado/Acro (abajo Acro, arriba Estabilizado) y eje 7 = FW/MR en la Vulture (abajo MR multirrotor, arriba FW ala fija). Centro = no toca. En mandos que solo reportan 7 ejes (0–6), como la BETAFPV en Windows, el Eje 7 lee automáticamente el interruptor B4 (pulsado = MR, suelto = FW). En mandos estándar (PS4/Xbox): B4 = FW/MR, B5 = Estabilizado/Acro, B6 = reiniciar, B7 = cambiar cámara, B13/B12 = bajar/subir inclinación de cámara y B14/B15 = bajar/subir FOV. En BETAFPV se mantiene B4 = FW/MR; B6/B7 son las posiciones del interruptor de 3 posiciones del eje 6 y no cambian el ángulo. Todo se puede cambiar y «Ninguno» desactiva un canal.</p>
+              <h3 class="settings-section">Ajuste fino</h3>
+              <div class="check-row">
+                <label class="check"><input type="checkbox" id="inv-roll" /> Invertir alabeo</label>
+                <label class="check"><input type="checkbox" id="inv-pitch" /> Invertir cabeceo</label>
+                <label class="check"><input type="checkbox" id="inv-yaw" /> Invertir guiñada</label>
+                <label class="check"><input type="checkbox" id="ctrl-throttle-center" /> Throttle 0 en el centro (sin tocar = parado)</label>
+              </div>
+              <div class="slider-row">
+                <label for="ctrl-dz">Zona muerta <output id="ctrl-dz-val">0.07</output></label>
+                <input type="range" id="ctrl-dz" class="settings-range" min="0" max="0.3" step="0.01" value="0.07" />
+              </div>
+              <div class="slider-row">
+                <label for="ctrl-expo">Expo (suavizado del centro) <output id="ctrl-expo-val">0.25</output></label>
+                <input type="range" id="ctrl-expo" class="settings-range" min="0" max="0.8" step="0.05" value="0.25" />
+              </div>
+              <div class="ctrl-actions">
+                <button id="btn-calibrate" class="settings-btn primary"><span class="btn-label">Calibrar mando</span></button>
+                <button id="btn-ctrl-reset" class="settings-btn ghost"><span class="btn-label">Restablecer</span></button>
+              </div>
+              <p class="hint small">Consejo: si usas una emisora RC por USB, actívala en modo «Joystick / HID» y mueve un stick para que el navegador la detecte. Los mandos Xbox/PlayStation suelen funcionar directamente.</p>
+            </div>
+            <div class="settings-pane kb-pane hidden" data-pane="keyboard">
+              <p class="hint">Haz clic en una tecla y pulsa la nueva tecla que quieras usar. Por defecto: <b>Q</b> cambia FW/MR y <b>E</b> cambia Estabilizado/Acro. El cabeceo del teclado va invertido (↑ baja el morro, ↓ lo sube).</p>
+              <div id="kb-list" class="kb-list"></div>
+              <p id="kb-msg" class="hint small kb-msg"></p>
+              <button id="btn-kb-reset" type="button" class="settings-btn ghost kb-reset"><span class="btn-label">Restablecer teclado</span></button>
             </div>
           </div>
           <footer class="settings-foot">

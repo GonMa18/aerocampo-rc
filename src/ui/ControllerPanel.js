@@ -461,13 +461,13 @@ export class ControllerPanel {
     if (done) {
       this.wizTitle.textContent = '¡Mando calibrado!';
       this.wizText.textContent = 'El esquema personalizado ya está activo: gas, alabeo, cabeceo y guiñada responden a tu mando. Pulsa «Cerrar» para volar.';
-      this.btnWizCapture.textContent = 'Cerrar';
+      this.btnWizCapture.innerHTML = '<span class="btn-label">Cerrar</span>';
       this.btnWizCancel.classList.add('hidden');
     } else {
       const st = WIZARD_STEPS[w.step];
       this.wizTitle.textContent = st?.title || '';
       this.wizText.textContent = st?.text || '';
-      this.btnWizCapture.textContent = 'Capturar';
+      this.btnWizCapture.innerHTML = '<span class="btn-label">Capturar</span>';
       this.btnWizCancel.classList.remove('hidden');
     }
 
