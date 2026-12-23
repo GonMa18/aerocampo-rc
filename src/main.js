@@ -1335,13 +1335,27 @@ ui.settingsCancel?.addEventListener('click', () => {
   audio.click();
   closeModal();
 });
+// Restablecer actúa solo sobre la pestaña actual.
 ui.settingsReset?.addEventListener('click', () => {
+  audio.click();
+  if (settingsTab === 'controller') {
+    $('#btn-ctrl-reset')?.click();
+    return;
+  }
+  if (settingsTab === 'keyboard') {
+    $('#btn-kb-reset')?.click();
+    return;
+  }
+  if (settingsTab === 'controls') {
+    $('#btn-ctrl-reset')?.click();
+    $('#btn-kb-reset')?.click();
+    return;
+  }
   generalDraft = { ...GENERAL_DEFAULTS };
   audio.setVolume(1);
   applyVolumeToUI(1);
   applyGeneralSettings(generalDraft);
   syncSettingsUI();
-  audio.click();
 });
 
 ui.btnEnter.addEventListener('click', () => {
