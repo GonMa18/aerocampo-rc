@@ -258,3 +258,72 @@ export function saveControllerSettings(storage, settings) {
     /* ignore quota / privacy mode */
   }
 }
+
+const clampAxis = (v, lo, hi) => Math.max(lo, Math.min(hi, Number.isFinite(v) ? v : 0));
+const deadband = (v, dz = 0.08) => {
+  const a = Math.abs(v);
+  if (a <= dz) return 0;
+  return Math.sign(v) * Math.min(1, (a - dz) / (1 - dz));
+};
+
+/**
+ * Traduce los controles del mando (throttle/yaw/pitch/roll) a los del personaje:
+ *  - throttle + yaw mueven al personaje (adelante/atrás y lateral)
+ *  - pitch + roll giran la cámara (arriba/abajo e izquierda/derecha)
+ * En mandos estándar el gas descansa centrado (0.5); en emisoras RC/custom
+ * descansa abajo (0), así que ahí el gas solo avanza.
+ */
+export function characterControlsFromPad(controls = {}, mappingId = 'rc') {
+  const c = controls || {};
+  const throttle = clampAxis(c.throttle ?? 0, 0, 1);
+  const yaw = clampAxis(c.yaw ?? 0, -1, 1);
+  const roll = clampAxis(c.roll ?? 0, -1, 1);
+  const pitch = clampAxis(c.pitch ?? 0, -1, 1);
+  const centeredThrottle = mappingId === 'standard';
+  const rawForward = centeredThrottle ? (throttle - 0.5) * 2 : throttle;
+  const lookYawRaw = deadband(roll);
+  return {
+    forward: deadband(rawForward),
+    right: deadband(yaw),
+    lookYaw: lookYawRaw === 0 ? 0 : -lookYawRaw, // evita -0 en el centro
+    lookPitch: deadband(pitch),
+  };
+}
+
+/**
+ * Controles de teclado para la aeronave en vuelo.
+ *  - Vista normal (3.ª persona/FPV): W/S gas, A/D guiñada, ↑/↓ cabeceo, ←/→ alabeo.
+ *  - Vista «desde el suelo»: WASD mueve al personaje; I/K gas, J/L guiñada y
+ *    las flechas siguen controlando cabeceo/alabeo de la aeronave.
+ * Devuelve incrementos compatibles con combineFlightControls (gas +1/-1/0).
+ */
+export function keyboardFlightControls(keys, { groundView = false } = {}) {
+  const down = (code) => {
+    if (!keys) return false;
+    if (typeof keys.has === 'function') return keys.has(code);
+    if (typeof keys === 'function') return !!keys(code);
+    return !!keys[code];
+  };
+  const throttleUp = groundView ? 'KeyI' : 'KeyW';
+  const throttleDown = groundView ? 'KeyK' : 'KeyS';
+  const yawLeft = groundView ? 'KeyJ' : 'KeyA';
+  const yawRight = groundView ? 'KeyL' : 'KeyD';
+  return {
+    throttle: (down(throttleUp) ? 1 : 0) - (down(throttleDown) ? 1 : 0),
+    roll: (down('ArrowRight') ? 1 : 0) - (down('ArrowLeft') ? 1 : 0),
+    pitch: (down('ArrowUp') ? 1 : 0) - (down('ArrowDown') ? 1 : 0),
+    yaw: (down(yawRight) ? 1 : 0) - (down(yawLeft) ? 1 : 0),
+  };
+}
+
+/** Suma los controles del mando y del teclado y los limita a sus rangos. */
+export function combineFlightControls(pad = null, keyboard = null) {
+  const p = pad || {};
+  const k = keyboard || {};
+  return {
+    throttle: clampAxis((p.throttle ?? 0) + (k.throttle ?? 0), 0, 1),
+    roll: clampAxis((p.roll ?? 0) + (k.roll ?? 0), -1, 1),
+    pitch: clampAxis((p.pitch ?? 0) + (k.pitch ?? 0), -1, 1),
+    yaw: clampAxis((p.yaw ?? 0) + (k.yaw ?? 0), -1, 1),
+  };
+}

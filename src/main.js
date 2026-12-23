@@ -4,7 +4,10 @@ import { buildAircraftModel } from './world/models.js';
 import { AIRCRAFT_BY_ID, DEFAULT_AIRCRAFT_ID } from './data/aircraft.js';
 import { getSpawnPose, getDisplayPose, AircraftPhysics } from './sim/FlightModel.js';
 import { Input } from './input/Input.js';
-import { resolveFlightModeChannel, resolveVtolChannel } from './input/controller.js';
+import {
+  resolveFlightModeChannel, resolveVtolChannel,
+  characterControlsFromPad, keyboardFlightControls, combineFlightControls,
+} from './input/controller.js';
 import { CameraRig, CAMERA_MODES } from './game/CameraRig.js';
 import { Pilot } from './game/Pilot.js';
 import { AudioEngine } from './audio/AudioEngine.js';
@@ -526,16 +529,6 @@ function restoreVtolModePrefs() {
 function startFlight() {
   if (mode === 'intro') return;
   if (mode === 'flight') return;
-  if (!input.connected) {
-    audio.error();
-    toasts.show('Conecta un mando o emisora RC para volar: el teclado no pilota la aeronave.', {
-      type: 'warn',
-      icon: '🎮',
-      duration: 3800,
-    });
-    openModal('controller');
-    return;
-  }
   if (modal === 'hangar') hangar.close();
   if (modal === 'controller') controllerPanel.close();
   modal = null;
@@ -790,10 +783,18 @@ function updateWalk(dt) {
 
   const wm = rig.activeWalkMode;
 
-  // Flechas: girar / inclinar la vista (órbita, mirada en 1.ª persona o cámara libre).
-  const lookYaw = (input.key('ArrowLeft') ? 1 : 0) - (input.key('ArrowRight') ? 1 : 0);
-  const lookPitch = (input.key('ArrowUp') ? 1 : 0) - (input.key('ArrowDown') ? 1 : 0);
-  if (lookYaw || lookPitch) rig.lookWalk(dt, lookYaw, lookPitch);
+  // Mando: throttle/yaw mueven al personaje; pitch/roll giran la cámara.
+  const padWalk = input.connected
+    ? characterControlsFromPad(input.controls, input.mapping?.id)
+    : { forward: 0, right: 0, lookYaw: 0, lookPitch: 0 };
+
+  // Flechas + mando: girar / inclinar la vista (órbita, mirada en 1.ª persona o cámara libre).
+  const lookYaw = ((input.key('ArrowLeft') ? 1 : 0) - (input.key('ArrowRight') ? 1 : 0)) + padWalk.lookYaw;
+  const lookPitch = ((input.key('ArrowUp') ? 1 : 0) - (input.key('ArrowDown') ? 1 : 0)) + padWalk.lookPitch;
+  if (lookYaw || lookPitch) {
+    rig.lookWalk(dt, lookYaw, lookPitch);
+    rig.lastDragTime = elapsed;
+  }
 
   if (wm === 'free') {
     // Cámara libre: se mueve ella sola; el personaje se queda donde está.
@@ -807,8 +808,8 @@ function updateWalk(dt) {
     return;
   }
 
-  const forward = (input.key('KeyW') ? 1 : 0) - (input.key('KeyS') ? 1 : 0);
-  const right = (input.key('KeyD') ? 1 : 0) - (input.key('KeyA') ? 1 : 0);
+  const forward = clamp((input.key('KeyW') ? 1 : 0) - (input.key('KeyS') ? 1 : 0) + padWalk.forward, -1, 1);
+  const right = clamp((input.key('KeyD') ? 1 : 0) - (input.key('KeyA') ? 1 : 0) + padWalk.right, -1, 1);
   const run = input.key('ShiftLeft') || input.key('ShiftRight');
   const jump = input.wasPressed('Space');
 
@@ -949,22 +950,27 @@ function updateFlight(dt) {
     return;
   }
 
-  // Ajuste de cámara por teclado (flechas) — sin solapar con ejes de gamepad.
-  heldFire('fovL', input.wasPressed('ArrowLeft'), input.key('ArrowLeft'), dt, () => adjustFovBy(-1));
-  heldFire('fovR', input.wasPressed('ArrowRight'), input.key('ArrowRight'), dt, () => adjustFovBy(1));
-  heldFire('angU', input.wasPressed('ArrowUp'), input.key('ArrowUp'), dt, () => adjustAngleBy(1));
-  heldFire('angD', input.wasPressed('ArrowDown'), input.key('ArrowDown'), dt, () => adjustAngleBy(-1));
+  // Teclado para pilotar la aeronave (se suma al mando/emisora si está conectado).
+  // En vista normal: W/S gas, A/D giro, flechas cabeceo/alabeo.
+  // En cámara «desde el suelo» (WASD camina al personaje): I/K gas, J/L giro, flechas cabeceo/alabeo.
+  const padControls = input.connected
+    ? input.controls
+    : { throttle: 0, roll: 0, pitch: 0, yaw: 0 };
+  const flightControls = combineFlightControls(
+    padControls,
+    keyboardFlightControls(input.keys, { groundView: rig.activeFlightMode === 'ground' })
+  );
 
   // Estadísticas
   maxSpeedKmh = Math.max(maxSpeedKmh, physics.vel.length() * METERS_PER_UNIT * 3.6);
   flightTime += dt;
   battery = Math.max(0, battery - dt * (physics.activeKind === 'quad' ? 0.0016 : 0.001));
 
-  // Física: SOLO input.controls (mando / emisora), nunca el teclado.
+  // Física: mando/emisora o teclado.
   accumulator = Math.min(accumulator + dt, 0.12);
   let steps = 0;
   while (accumulator >= PHYS_STEP && steps < 12) {
-    physics.step(PHYS_STEP, input.controls);
+    physics.step(PHYS_STEP, flightControls);
     accumulator -= PHYS_STEP;
     steps++;
     if (physics.crashed) break;
@@ -1151,15 +1157,6 @@ input.onPadChange = () => {
   } else if (!now && padWasConnected) {
     if (mode !== 'intro') {
       toasts.show('Mando desconectado', { type: 'warn', icon: '🔌', duration: 2600 });
-    }
-    if (mode === 'flight' && modal === null && !physics.crashed) {
-      openModal('controller');
-      audio.error();
-      toasts.show('Mando desconectado: reconéctalo y cierra esta ventana para seguir volando.', {
-        type: 'warn',
-        icon: '⚠️',
-        duration: 4600,
-      });
     }
   }
   padWasConnected = now;

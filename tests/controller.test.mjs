@@ -9,6 +9,9 @@ import {
   DEFAULT_CONTROLLER_SETTINGS,
   resolveFlightModeChannel,
   resolveVtolChannel,
+  characterControlsFromPad,
+  keyboardFlightControls,
+  combineFlightControls,
 } from '../src/input/controller.js';
 
 const gp = (axes, mapping = 'standard') => ({ axes, mapping });
@@ -228,4 +231,60 @@ test('resolveVtolChannel: button channel works as FW/MR position switch (B4)', (
   const none = resolveVtolChannel({ axis: null, button: null }, { axisState: 'mr', buttonState: 'mr' });
   assert.equal(none.mode, null);
   assert.equal(none.buttonState, null);
+});
+
+test('characterControlsFromPad: throttle/yaw move, pitch/roll rotate the camera', () => {
+  // Standard pad: throttle is centered at 0.5, so up/down walks forward/back.
+  // Deadband 0.08 con reescalado: (|v| - 0.08) / (1 - 0.08).
+  const std = characterControlsFromPad({ throttle: 1, yaw: 0.5, pitch: 0.4, roll: 0.6 }, 'standard');
+  assert.equal(std.forward, 1);
+  assert.ok(Math.abs(std.right - 0.45652173913043476) < 1e-9);
+  assert.ok(Math.abs(std.lookYaw - -0.5652173913043478) < 1e-9); // roll right -> look right
+  assert.ok(Math.abs(std.lookPitch - 0.34782608695652173) < 1e-9); // pitch up -> look up
+  const idle = characterControlsFromPad({ throttle: 0.5, yaw: 0, pitch: 0, roll: 0 }, 'standard');
+  assert.deepEqual(idle, { forward: 0, right: 0, lookYaw: 0, lookPitch: 0 });
+  const dead = characterControlsFromPad({ throttle: 0.52, yaw: 0.04, pitch: 0, roll: 0 }, 'standard');
+  assert.equal(dead.forward, 0);
+  assert.equal(dead.right, 0);
+
+  // RC/custom: throttle is unipolar 0..1 (low = idle, high = forward).
+  const rc = characterControlsFromPad({ throttle: 0.6, yaw: -0.3, pitch: -0.2, roll: -1 }, 'rc');
+  assert.ok(Math.abs(rc.forward - 0.5652173913043478) < 1e-9);
+  assert.ok(Math.abs(rc.right - -0.2391304347826087) < 1e-9);
+  assert.equal(rc.lookYaw, 1);
+  assert.ok(Math.abs(rc.lookPitch - -0.13043478260869565) < 1e-9);
+});
+
+test('keyboardFlightControls: WASD flies, arrows pitch/roll; ground view uses IJKL for throttle/yaw', () => {
+  const normal = keyboardFlightControls(new Set(['KeyW', 'KeyD', 'ArrowUp', 'ArrowLeft']));
+  assert.equal(normal.throttle, 1);
+  assert.equal(normal.yaw, 1);
+  assert.equal(normal.pitch, 1);
+  assert.equal(normal.roll, -1);
+
+  const ground = keyboardFlightControls(
+    new Set(['KeyW', 'KeyD', 'KeyI', 'KeyJ', 'ArrowDown', 'ArrowRight']),
+    { groundView: true }
+  );
+  assert.equal(ground.throttle, 1); // KeyI, not WASD
+  assert.equal(ground.yaw, -1); // KeyJ yaw left
+  assert.equal(ground.pitch, -1); // ArrowDown
+  assert.equal(ground.roll, 1); // ArrowRight
+
+  const none = keyboardFlightControls(new Set());
+  assert.deepEqual(none, { throttle: 0, roll: 0, pitch: 0, yaw: 0 });
+});
+
+test('combineFlightControls: sums and clamps pad + keyboard inputs', () => {
+  const out = combineFlightControls(
+    { throttle: 0.6, roll: 0.5, pitch: -0.5, yaw: 0.2 },
+    { throttle: 1, roll: -0.8, pitch: 1, yaw: 1 }
+  );
+  assert.equal(out.throttle, 1);
+  assert.ok(Math.abs(out.roll + 0.3) < 1e-9);
+  assert.ok(Math.abs(out.pitch - 0.5) < 1e-9);
+  assert.equal(out.yaw, 1);
+
+  const kbOnly = combineFlightControls(null, { throttle: 1, roll: 0, pitch: 0, yaw: -1 });
+  assert.deepEqual(kbOnly, { throttle: 1, roll: 0, pitch: 0, yaw: -1 });
 });
