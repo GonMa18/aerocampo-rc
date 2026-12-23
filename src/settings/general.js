@@ -15,6 +15,7 @@ export const GENERAL_DEFAULTS = Object.freeze({
   brightness: 1, // exposición del tone mapping
   music: 0.7, // volumen del canal de música
   effects: 1, // volumen del canal de efectos
+  engine: 1, // volumen del sonido de motor, viento y hélices
   resolution: 'normal', // id de RESOLUTION_PRESETS
   drawDistance: 1, // 0.3-1: escala del plano lejano y de la niebla
 });
@@ -33,6 +34,7 @@ export function normalizeGeneral(raw) {
     brightness: clamp(r.brightness, 0.5, 1.6, d.brightness),
     music: clamp(r.music, 0, 1, d.music),
     effects: clamp(r.effects, 0, 1, d.effects),
+    engine: clamp(r.engine, 0, 1, d.engine),
     resolution: RESOLUTION_PRESETS.some((p) => p.id === r.resolution) ? r.resolution : d.resolution,
     drawDistance: clamp(r.drawDistance, 0.3, 1, d.drawDistance),
   };

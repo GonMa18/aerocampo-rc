@@ -871,28 +871,30 @@ input.settings-range[type="range"]:focus-visible { outline: 2px solid rgba(34, 2
   clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
   transition: filter 0.15s ease, transform 0.2s ease;
 }
-.settings-btn.ghost {
-  color: #eaf4ff;
-  background: rgba(214, 235, 248, 0.82);
+/* Estilo «Volver» de la referencia: caja oscura redondeada con esquinas cian. */
+.settings-btn.ghost, .settings-btn.reset {
+  color: #eef7ff;
+  background: linear-gradient(180deg, #12283f, #0a1828);
+  border: 1px solid rgba(170, 205, 235, 0.5);
+  border-radius: 7px;
+  clip-path: none;
+  transform: skewX(-8deg);
 }
-.settings-btn.ghost::before {
-  content: ""; position: absolute; inset: 1.5px; z-index: -1;
-  background: #0c1d31;
-  clip-path: polygon(11px 0, 100% 0, calc(100% - 11px) 100%, 0 100%);
+.settings-btn.reset { margin-right: auto; padding: 11px 26px; letter-spacing: 0.04em; }
+.settings-btn.ghost .btn-label, .settings-btn.reset .btn-label { display: inline-block; transform: skewX(8deg); }
+.settings-btn.ghost::before, .settings-btn.reset::before {
+  content: ""; position: absolute; inset: -1px; z-index: 1; pointer-events: none;
+  background:
+    linear-gradient(#22d3ee, #22d3ee) left top / 30px 3px no-repeat,
+    linear-gradient(#22d3ee, #22d3ee) left top / 3px 18px no-repeat,
+    linear-gradient(#22d3ee, #22d3ee) right bottom / 30px 3px no-repeat,
+    linear-gradient(#22d3ee, #22d3ee) right bottom / 3px 18px no-repeat;
 }
-.settings-btn.ghost:hover { color: #fff; background: rgba(236, 248, 255, 0.95); }
-.settings-btn.reset {
-  margin-right: auto;
-  color: var(--muted);
-  background: rgba(148, 197, 255, 0.35);
-  letter-spacing: 0.04em;
+.settings-btn.ghost:hover, .settings-btn.reset:hover {
+  color: #fff;
+  border-color: rgba(34, 211, 238, 0.85);
+  background: linear-gradient(180deg, #17334f, #0d2033);
 }
-.settings-btn.reset::before {
-  content: ""; position: absolute; inset: 1px; z-index: -1;
-  background: #0a1726;
-  clip-path: polygon(11.5px 0, 100% 0, calc(100% - 11.5px) 100%, 0 100%);
-}
-.settings-btn.reset:hover { color: #cffafe; background: rgba(34, 211, 238, 0.6); }
 .settings-btn.primary {
   color: #221304;
   background: #f98200;

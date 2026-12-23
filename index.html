@@ -547,6 +547,11 @@
                 <input id="set-effects" class="settings-range" type="range" min="0" max="1" step="0.01" value="1">
                 <span class="settings-value" id="set-effects-val">100%</span>
               </label>
+              <label class="settings-row" for="set-engine">
+                <span class="settings-label">Motor</span>
+                <input id="set-engine" class="settings-range" type="range" min="0" max="1" step="0.01" value="1">
+                <span class="settings-value" id="set-engine-val">100%</span>
+              </label>
             </div>
             <div class="settings-pane hidden" data-pane="controls">
               <button type="button" class="settings-item" data-settings="controller">
@@ -562,8 +567,8 @@
             </div>
           </div>
           <footer class="settings-foot">
-            <button type="button" class="settings-btn reset" data-reset>Restablecer</button>
-            <button type="button" class="settings-btn ghost" data-cancel>Cancelar</button>
+            <button type="button" class="settings-btn reset" data-reset><span class="btn-label">Restablecer</span></button>
+            <button type="button" class="settings-btn ghost" data-cancel><span class="btn-label">Cancelar</span></button>
             <button type="button" class="settings-btn primary" data-apply><span class="btn-label">Aplicar</span></button>
           </footer>
         </section>
