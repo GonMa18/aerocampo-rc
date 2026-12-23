@@ -541,12 +541,39 @@ function cancelDrag() {
   document.body.classList.remove('dragging');
 }
 
+let settingsTab = 'general';
+
+/** Activa una pestaña del panel de configuración y muestra su contenido. */
+function selectSettingsTab(tabName) {
+  const tabs = ui.settingsTabs || [];
+  const panes = ui.settingsPanes || [];
+  const exists = tabs.some((t) => t.dataset.tab === tabName);
+  const tab = exists ? tabName : 'general';
+  settingsTab = tab;
+  for (const t of tabs) {
+    const active = t.dataset.tab === tab;
+    t.classList.toggle('active', active);
+    t.setAttribute('aria-selected', String(active));
+  }
+  for (const pane of panes) pane.classList.toggle('hidden', pane.dataset.pane !== tab);
+  if (tab === 'controller') controllerPanel.open();
+  else controllerPanel.close();
+  if (tab === 'keyboard') keyboardPanel.open();
+  else keyboardPanel.close();
+}
+
 function openModal(name) {
-  if (!['hangar', 'controller', 'keyboard', 'help', 'pause', 'settings'].includes(name)) return;
+  // Mando y teclado viven como pestañas dentro de Configuración.
+  if (name === 'controller' || name === 'keyboard') {
+    if (modal !== 'settings') openModal('settings');
+    selectSettingsTab(name);
+    return;
+  }
+  if (!['hangar', 'help', 'pause', 'settings'].includes(name)) return;
   if (modal === name) return;
   if (modal === 'hangar') hangar.close();
-  if (modal === 'controller') controllerPanel.close();
-  if (modal === 'keyboard') keyboardPanel.close();
+  if (modal === 'settings') controllerPanel.close();
+  if (modal === 'settings') keyboardPanel.close();
   modal = name;
   accumulator = 0;
   holdState.clear();
@@ -554,13 +581,12 @@ function openModal(name) {
   input.keys.clear();
   applyModeUI();
   if (name === 'hangar') hangar.open();
-  else if (name === 'controller') controllerPanel.open();
-  else if (name === 'keyboard') keyboardPanel.open();
   else if (name === 'pause') updatePauseSub();
   else if (name === 'settings') {
     generalDraft = { ...general };
     generalSnapshot = { ...general, volume: audio.volume };
     syncSettingsUI();
+    selectSettingsTab('general');
   }
   updatePills();
 }
@@ -568,10 +594,12 @@ function openModal(name) {
 function closeModal() {
   if (!modal) return;
   const was = modal;
-  if (was === 'settings') revertSettingsPreview();
+  if (was === 'settings') {
+    revertSettingsPreview();
+    controllerPanel.close();
+    keyboardPanel.close();
+  }
   if (was === 'hangar') hangar.close();
-  if (was === 'controller') controllerPanel.close();
-  if (was === 'keyboard') keyboardPanel.close();
   modal = null;
   accumulator = 0;
   holdState.clear();
@@ -662,7 +690,10 @@ function startFlight() {
   if (mode === 'intro') return;
   if (mode === 'flight') return;
   if (modal === 'hangar') hangar.close();
-  if (modal === 'controller') controllerPanel.close();
+  if (modal === 'settings') {
+    controllerPanel.close();
+    keyboardPanel.close();
+  }
   modal = null;
   mode = 'flight';
   rig.setMode('flight');
@@ -867,7 +898,7 @@ function heldFire(id, edge, down, dt, fire) {
 function handleUIKeys() {
   if (input.wasPressed('Escape')) {
     if (modal) {
-      if (modal === 'controller' && input.wizard && !input.wizard.done) {
+      if (modal === 'settings' && settingsTab === 'controller' && input.wizard && !input.wizard.done) {
         input.cancelCalibration();
         audio.click();
         return;
@@ -1221,21 +1252,14 @@ for (const item of $$('[data-settings]')) {
   item.addEventListener('click', () => {
     const what = item.dataset.settings;
     audio.click();
-    revertSettingsPreview();
-    if (what === 'controller') openModal('controller');
-    else if (what === 'keyboard') openModal('keyboard');
+    if (what === 'controller' || what === 'keyboard') selectSettingsTab(what);
   });
 }
 
 /* Pestañas y controles del panel de configuración */
 for (const tab of ui.settingsTabs) {
   tab.addEventListener('click', () => {
-    for (const t of ui.settingsTabs) {
-      const active = t === tab;
-      t.classList.toggle('active', active);
-      t.setAttribute('aria-selected', String(active));
-    }
-    for (const pane of ui.settingsPanes) pane.classList.toggle('hidden', pane.dataset.pane !== tab.dataset.tab);
+    selectSettingsTab(tab.dataset.tab);
     audio.click();
   });
 }
@@ -1447,7 +1471,7 @@ input.onPadChange = () => {
   }
   padWasConnected = now;
   updatePills();
-  if (modal === 'controller') controllerPanel.tick();
+  if (modal === 'settings' && settingsTab === 'controller') controllerPanel.tick();
 };
 
 /* ========================================================================== */
@@ -1513,7 +1537,7 @@ function frame(now) {
   }
 
   // Lectura en vivo del modal de mando
-  if (modal === 'controller') controllerPanel.tick();
+  if (modal === 'settings' && settingsTab === 'controller') controllerPanel.tick();
 
   // Audio
   audio.update({

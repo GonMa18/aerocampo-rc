@@ -19,7 +19,9 @@ export function paintRange(input) {
   const max = Number(input.max ?? 100);
   const v = Number(input.value ?? 0);
   const p = max > min ? ((v - min) / (max - min)) * 100 : 0;
-  input.style.setProperty('--p', `${Math.max(0, Math.min(100, p)).toFixed(1)}%`);
+  const pct = `${Math.max(0, Math.min(100, p)).toFixed(1)}%`;
+  input.style.setProperty('--p', pct);
+  input.style.setProperty('--pct', pct);
 }
 
 /** Fija el valor de un input range y repinta. */
