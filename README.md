@@ -100,7 +100,7 @@ Notas para Linux:
 | Mirar / orbitar | Arrastrar con el ratón, flechas o mando (pitch/roll); con el mando, gas/giro mueven al personaje |
 | Cambiar cámara (Seguir / Personaje / Libre) | `C` o pestañas del panel Cámara |
 | Mover cámara en modo Libre | `W` `A` `S` `D`, `Espacio` / `Q` para altura, `Shift` para acelerar |
-| Entrar a volar | `E` o botón `Start` del mando |
+| Entrar a volar | `E` o botón `Y` del mando (el mismo que reaparece en vuelo) |
 | Abrir el Hangar | Botón Hangar de la barra superior |
 | Pausa | `P` o `Esc` |
 
@@ -116,7 +116,7 @@ Notas para Linux:
 | Ajustar inclinación de la cámara FPV | Eje 5 (centrado = no toca) o panel Cámara |
 | Cambiar Estabilizado / Acro | `E`, eje 6 (posición: abajo Acro, arriba Estabilizado) o panel de vuelo; el modo se recuerda |
 | Cambiar FW / MR (solo Vulture VTOL) | `Q` o eje 7 (posición: abajo MR multirrotor, arriba FW ala fija; en mandos de 7 ejes como la BETAFPV el Eje 7 lee automáticamente el interruptor B4); el modo se recuerda |
-| Reaparecer / reiniciar | `R` o botón `Y` |
+| Reaparecer / reiniciar | `R` o botón `Y` (con el personaje, `Y` inicia el vuelo) |
 | Salir del vuelo | `Back` / `Esc` |
 
 En el modal **Mando** (icono de mando en la barra superior) puedes:
