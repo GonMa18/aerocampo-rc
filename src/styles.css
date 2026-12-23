@@ -239,7 +239,9 @@ kbd {
 .vol-btn:focus-visible { outline: 2px solid var(--cyan); outline-offset: -2px; }
 .vol-btn svg { width: 19px; height: 19px; filter: drop-shadow(0 0 6px rgba(190, 240, 255, 0.25)); }
 .vol-btn.muted { color: #fca5a5; }
-.top-vol {
+/* Selector con especificidad suficiente para ganar al estilo global
+   input[type="range"] (que usa la variable --p y está más abajo). */
+input.top-vol[type="range"] {
   -webkit-appearance: none; appearance: none;
   width: 96px;
   min-width: 0;
@@ -249,6 +251,7 @@ kbd {
   align-self: center;
   border-radius: 999px;
   border: none;
+  outline: none;
   background: linear-gradient(90deg, #22d3ee 0%, #22d3ee var(--vol-pct, 100%), #33496a var(--vol-pct, 100%), #33496a 100%);
   cursor: pointer;
   padding: 0;
@@ -257,16 +260,16 @@ kbd {
   box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.35);
 }
 @media (max-width: 700px) {
-  .top-vol { width: 54px; max-width: 54px; flex-basis: 54px; }
+  input.top-vol[type="range"] { width: 54px; max-width: 54px; flex-basis: 54px; }
   .vol-pill { padding: 0 10px 0 6px; gap: 6px; }
 }
-.top-vol:focus-visible { outline: 2px solid rgba(34,211,238,0.45); outline-offset: 4px; }
-.top-vol::-webkit-slider-runnable-track {
+input.top-vol[type="range"]:focus-visible { outline: 2px solid rgba(34,211,238,0.45); outline-offset: 4px; }
+input.top-vol[type="range"]::-webkit-slider-runnable-track {
   height: 5px;
   border-radius: 999px;
   background: transparent;
 }
-.top-vol::-webkit-slider-thumb {
+input.top-vol[type="range"]::-webkit-slider-thumb {
   -webkit-appearance: none; appearance: none;
   box-sizing: border-box;
   width: 15px; height: 15px; border-radius: 50%;
@@ -275,20 +278,21 @@ kbd {
   border: 2.5px solid #22d3ee;
   box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.30), 0 0 12px 2px rgba(34, 211, 238, 0.55);
   cursor: pointer;
+  transition: box-shadow 0.15s ease;
 }
-.top-vol::-webkit-slider-thumb:hover { box-shadow: 0 0 0 4px rgba(34, 211, 238, 0.35), 0 0 16px 3px rgba(34, 211, 238, 0.65); }
+input.top-vol[type="range"]::-webkit-slider-thumb:hover { box-shadow: 0 0 0 4px rgba(34, 211, 238, 0.35), 0 0 16px 3px rgba(34, 211, 238, 0.65); }
 /* Firefox */
-.top-vol::-moz-range-track {
+input.top-vol[type="range"]::-moz-range-track {
   height: 5px;
   border-radius: 999px;
   background: #33496a;
 }
-.top-vol::-moz-range-progress {
+input.top-vol[type="range"]::-moz-range-progress {
   height: 5px;
   border-radius: 999px;
   background: #22d3ee;
 }
-.top-vol::-moz-range-thumb {
+input.top-vol[type="range"]::-moz-range-thumb {
   box-sizing: border-box;
   width: 15px; height: 15px; border-radius: 50%;
   background: #f0fdff;
@@ -297,7 +301,7 @@ kbd {
   cursor: pointer;
 }
 /* Visual state when muted */
-.top-vol.muted { filter: grayscale(1); opacity: 0.55; }
+input.top-vol[type="range"].muted { filter: grayscale(1); opacity: 0.55; }
 
 /* ------------------------------- Splash --------------------------------- */
 #splash {
