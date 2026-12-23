@@ -813,7 +813,8 @@ function updateWalk(dt) {
     const up = (input.key('Space') ? 1 : 0) - (input.key('KeyQ') ? 1 : 0);
     const boost = input.key('ShiftLeft') || input.key('ShiftRight');
     rig.moveFree(dt, { forward, right, up, boost });
-    if (input.wasPressed('KeyE') || input.padPressed(9)) startFlight();
+    // Botón Y (3) del mando: inicia el vuelo a pie (en vuelo es el de reaparecer).
+    if (input.wasPressed('KeyE') || input.padPressed(3)) startFlight();
     return;
   }
 
@@ -824,7 +825,7 @@ function updateWalk(dt) {
 
   // En modo Personaje la cámara va fijada a la cabeza y el personaje mira hacia donde miras.
   pilot.update(dt, { forward, right, run, jump }, rig.camYaw, wm === 'person' ? rig.camYaw : null);
-  if (input.wasPressed('KeyE') || input.padPressed(9)) startFlight();
+  if (input.wasPressed('KeyE') || input.padPressed(3)) startFlight(); // Y / reaparecer: inicia vuelo a pie
 }
 
 /* ========================================================================== */
