@@ -2,6 +2,7 @@
  * Ajustes generales del simulador (pestaña «General» de Configuración).
  * Funciones puras: sin DOM ni localStorage directo (se pasa el storage).
  */
+import { MUSIC_TRACKS } from '../audio/music.js';
 
 export const GENERAL_KEY = 'aerocampo.general';
 
@@ -14,6 +15,7 @@ export const RESOLUTION_PRESETS = [
 export const GENERAL_DEFAULTS = Object.freeze({
   brightness: 1, // exposición del tone mapping
   music: 0.7, // volumen del canal de música
+  band: MUSIC_TRACKS[0].id, // banda sonora del menú (id de MUSIC_TRACKS)
   effects: 1, // volumen del canal de efectos
   engine: 1, // volumen del sonido de motor, viento y hélices
   resolution: 'normal', // id de RESOLUTION_PRESETS
@@ -33,6 +35,7 @@ export function normalizeGeneral(raw) {
   return {
     brightness: clamp(r.brightness, 0.5, 1.6, d.brightness),
     music: clamp(r.music, 0, 1, d.music),
+    band: MUSIC_TRACKS.some((t) => t.id === r.band) ? r.band : d.band,
     effects: clamp(r.effects, 0, 1, d.effects),
     engine: clamp(r.engine, 0, 1, d.engine),
     resolution: RESOLUTION_PRESETS.some((p) => p.id === r.resolution) ? r.resolution : d.resolution,

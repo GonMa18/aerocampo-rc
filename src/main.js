@@ -21,6 +21,7 @@ import { Hangar } from './ui/Hangar.js';
 import { ControllerPanel } from './ui/ControllerPanel.js';
 import { KeyboardPanel } from './ui/KeyboardPanel.js';
 import { loadGeneral, saveGeneral, resolutionScale, GENERAL_DEFAULTS } from './settings/general.js';
+import { MUSIC_TRACKS } from './audio/music.js';
 
 /* ========================================================================== */
 /*  Almacenamiento seguro (localStorage puede no estar disponible)            */
@@ -73,6 +74,7 @@ const ui = {
   setVolumeVal: $('#set-volume-val'),
   setMusic: $('#set-music'),
   setMusicVal: $('#set-music-val'),
+  setBand: $('#set-band'),
   setEffects: $('#set-effects'),
   setEffectsVal: $('#set-effects-val'),
   setEngine: $('#set-engine'),
@@ -467,6 +469,7 @@ function applyDrawDistance(scale) {
 function applyGeneralSettings(s) {
   renderer.toneMappingExposure = s.brightness;
   audio.setMusicVolume(s.music);
+  audio.setMusicTrack(s.band);
   audio.setEffectsVolume(s.effects);
   audio.setEngineVolume(s.engine);
   applyResolution(s.resolution);
@@ -513,6 +516,7 @@ function syncSettingsUI() {
   if (ui.setVolumeVal) ui.setVolumeVal.textContent = pct(audio.volume);
   if (ui.setMusic) ui.setMusic.value = String(s.music);
   if (ui.setMusicVal) ui.setMusicVal.textContent = pct(s.music);
+  if (ui.setBand) ui.setBand.value = s.band;
   if (ui.setEffects) ui.setEffects.value = String(s.effects);
   if (ui.setEffectsVal) ui.setEffectsVal.textContent = pct(s.effects);
   if (ui.setEngine) ui.setEngine.value = String(s.engine);
@@ -628,6 +632,7 @@ function goHome() {
   applyModeUI();
   camPanel.refresh();
   updatePills();
+  audio.startMusic();
   audio.click();
 }
 
@@ -1291,6 +1296,22 @@ ui.setResolution?.addEventListener('change', () => {
   applyResolution(generalDraft.resolution);
 });
 
+// Selector de banda sonora: rellena las opciones desde el catálogo de música.
+if (ui.setBand) {
+  for (const t of MUSIC_TRACKS) {
+    const opt = document.createElement('option');
+    opt.value = t.id;
+    opt.textContent = t.label;
+    ui.setBand.appendChild(opt);
+  }
+  ui.setBand.value = general.band;
+}
+ui.setBand?.addEventListener('change', () => {
+  generalDraft.band = ui.setBand.value;
+  audio.setMusicTrack(generalDraft.band);
+  if (mode === 'intro') audio.startMusic(generalDraft.band); // suena al momento para poder comparar
+});
+
 ui.settingsApply?.addEventListener('click', () => {
   Object.assign(general, generalDraft);
   saveGeneral(storage, general);
@@ -1316,6 +1337,19 @@ ui.btnEnter.addEventListener('click', () => {
   audio.unlock();
   enterField();
 });
+
+// La música de fondo arranca con la primera interacción en el menú
+// (los navegadores no dejan sonar audio sin un gesto del usuario).
+let menuMusicArmed = true;
+const armMenuMusic = () => {
+  if (!menuMusicArmed) return;
+  menuMusicArmed = false;
+  if (mode !== 'intro') return;
+  audio.unlock();
+  audio.startMusic();
+};
+document.addEventListener('pointerdown', armMenuMusic);
+document.addEventListener('keydown', armMenuMusic);
 
 ui.btnFly.addEventListener('click', () => startFlight());
 ui.btnChange.addEventListener('click', () => {
