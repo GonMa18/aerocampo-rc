@@ -811,9 +811,14 @@ input[type="range"]::-moz-range-thumb {
 }
 .settings-section:first-child { margin-top: 0; }
 .settings-row {
+  position: relative;
   display: flex; align-items: center; gap: 14px;
-  padding: 9px 12px; border: 1px solid rgba(34, 211, 238, 0.18);
-  background: rgba(6, 16, 28, 0.45);
+  padding: 10px 2px;
+}
+/* Separación entre ajustes: línea fina que se desvanece hacia la derecha, sin recuadro. */
+.settings-row + .settings-row::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px; pointer-events: none;
+  background: linear-gradient(90deg, rgba(148, 197, 255, 0.28), rgba(148, 197, 255, 0.08) 60%, transparent);
 }
 .settings-label { flex: none; width: 150px; font-size: 12px; font-weight: 800; font-style: italic; text-transform: uppercase; letter-spacing: 0.07em; color: #d9f4ff; }
 .settings-value { flex: none; width: 46px; text-align: right; font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--cyan); }
