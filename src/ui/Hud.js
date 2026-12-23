@@ -84,7 +84,7 @@ export class Hud {
     };
 
     this._miniStatic = this._buildMinimapBackground();
-    this._last = { mode: null, fpv: null, ground: null };
+    this._last = { mode: null, fpv: null, analog: null, ground: null };
   }
 
   setVisible(on) {
@@ -537,11 +537,14 @@ export class Hud {
   update(state) {
     const { tele, flightMode, stationLabel, flightTime, battery, pilot, time = 0 } = state;
     const crashed = !!tele.crashed;
-    const isFpv = flightMode === 'fpv' && !crashed;
+    const isAnalog = flightMode === 'analog' && !crashed;
+    const isFpv = (flightMode === 'fpv' || flightMode === 'analog') && !crashed;
     const isGround = flightMode === 'ground' && !crashed;
-    if (this._last.fpv !== isFpv) {
+    if (this._last.fpv !== isFpv || this._last.analog !== isAnalog) {
       this._last.fpv = isFpv;
+      this._last.analog = isAnalog;
       this.hud.classList.toggle('is-fpv', isFpv);
+      this.hud.classList.toggle('is-analog', isAnalog);
       if (this.el.fpvOverlay) this.el.fpvOverlay.style.display = isFpv ? '' : 'none';
     }
     if (this._last.ground !== isGround) {

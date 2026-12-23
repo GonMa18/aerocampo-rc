@@ -1733,8 +1733,66 @@ fieldset, .check-row { border: 0; margin: 0; padding: 0; }
 .btn.ghost:hover { background: transparent; }
 .btn:disabled:hover { transform: none; }
 .btn:disabled:hover::after { opacity: 0; }
-/* El botón Volar se queda como estaba: naranja plano, sin deslizamiento ni L. */
-#btn-fly { background: #f98200; transform: none; }
-#btn-fly::before, #btn-fly::after { display: none; }
-#btn-fly:hover { background: #ffa333; transform: none; }
-#btn-fly:active { background: #e07300; transform: translateY(1px) scale(0.98); }
+/* Volar y Reintentar al morir se quedan naranja plano, sin deslizamiento ni L. */
+#btn-fly, #btn-crash-retry { background: #f98200; transform: none; text-shadow: none; }
+#btn-fly::before, #btn-fly::after,
+#btn-crash-retry::before, #btn-crash-retry::after { display: none; }
+#btn-fly:hover, #btn-crash-retry:hover { background: #ffa333; transform: none; }
+#btn-fly:active, #btn-crash-retry:active { background: #e07300; transform: translateY(1px) scale(0.98); }
+
+/* Cámara FPV analógica: interferencias, ruido, banda rodante y parpadeo de señal */
+.analog-fx { position: absolute; inset: 0; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity 0.25s ease; }
+#hud.is-analog .analog-fx { opacity: 1; }
+.analog-fx::before {
+  content: ""; position: absolute; inset: 0;
+  box-shadow: inset 0 0 110px rgba(0, 0, 0, 0.55), inset 3px 0 0 rgba(255, 0, 70, 0.16), inset -3px 0 0 rgba(0, 210, 255, 0.16);
+}
+.analog-noise {
+  position: absolute; inset: -30%;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 140px 140px; opacity: 0.16; mix-blend-mode: screen;
+  animation: analog-noise 0.22s steps(2) infinite;
+}
+.analog-roll {
+  position: absolute; left: 0; right: 0; top: -30%; height: 22%;
+  background: linear-gradient(180deg, transparent, rgba(255, 255, 255, 0.06) 38%, rgba(255, 255, 255, 0.18) 50%, rgba(255, 255, 255, 0.06) 62%, transparent);
+  filter: blur(1px); mix-blend-mode: screen;
+  animation: analog-roll 3.6s linear infinite;
+}
+.analog-glitch {
+  position: absolute; inset: 0;
+  background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 4px);
+  mix-blend-mode: screen;
+  animation: analog-glitch 4.2s steps(1) infinite;
+}
+#hud.is-analog .fpv-vignette { animation: analog-flicker 1.1s steps(1) infinite; }
+#hud.is-analog .fpv-scan {
+  opacity: 0.8;
+  background: repeating-linear-gradient(0deg, rgba(2, 8, 16, 0.34) 0 1px, transparent 1px 3px);
+}
+#hud.is-analog .osd-ch::before { content: "ANALÓGICA · "; color: #fbbf24; }
+#hud.is-analog .osd-rec i { animation-duration: 0.8s; }
+@keyframes analog-noise {
+  0% { transform: translate(0, 0); }
+  25% { transform: translate(-3%, 2%); }
+  50% { transform: translate(2%, -3%); }
+  75% { transform: translate(-2%, -1%); }
+  100% { transform: translate(1%, 2%); }
+}
+@keyframes analog-roll { 0% { top: -30%; } 100% { top: 110%; } }
+@keyframes analog-glitch {
+  0%, 86%, 100% { transform: translate(0, 0); opacity: 0; }
+  88% { transform: translateX(-6px); opacity: 0.8; }
+  91% { transform: translateX(5px); opacity: 0.6; }
+  94% { transform: translateX(-3px); opacity: 0.9; }
+  97% { transform: translateX(0); opacity: 0.3; }
+}
+@keyframes analog-flicker {
+  0%, 100% { opacity: 1; }
+  8% { opacity: 0.86; }
+  10% { opacity: 1; }
+  44% { opacity: 0.9; }
+  46% { opacity: 1; }
+  72% { opacity: 0.82; }
+  74% { opacity: 1; }
+}
