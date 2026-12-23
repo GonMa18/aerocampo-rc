@@ -95,23 +95,30 @@ export class AnalogFX {
     const mctx = this.maskCtx;
     const img = mctx.createImageData(mw, mh);
     const d = img.data;
-    const coverage = (0.14 + 0.5 * rb) * (0.35 + 0.65 * s);
+    // El área de las zonas es fija (no cambia con Arcoíris): lo que regula Arcoíris es la
+    // INTENSIDAD del cambio de color (cuánto se recolorean los píxeles de esas zonas).
+    const coverage = 0.34;
     const threshold = 1 - coverage;
-    const baseAlpha = 0.04 + 0.08 * rb;
-    const zoneAlpha = 0.6 + 0.4 * rb;
+    const baseAlpha = 0.015 + 0.08 * rb;
+    const strength = Math.min(1.05, 0.18 + 0.9 * rb);
+    // Semilla por instante: las zonas aparecen y desaparecen de golpe (sin desplazarse),
+    // muy rápido y en posiciones aleatorias distintas cada vez.
+    const seed = Math.floor(t * 18);
+    const offX = seed * 17.31;
+    const offY = seed * 9.17;
     for (let y = 0; y < mh; y++) {
       const ny = (y / mh) * 5;
       for (let x = 0; x < mw; x++) {
         const nx = (x / mw) * 7;
-        const v = this._noise(nx * 1.15 + t * 0.42 + 3.1, ny * 1.15 + t * 0.28 + 1.7);
+        const v = this._noise(nx * 1.45 + offX, ny * 1.45 + offY);
         // Zonas orgánicas con borde definido para que se note el cambio de color
-        const e = Math.max(0, Math.min(1, (v - threshold) / 0.08));
-        const a = Math.min(1, baseAlpha + e * zoneAlpha);
+        const e = Math.max(0, Math.min(1, (v - threshold) / 0.07));
+        const a = Math.min(1, baseAlpha + e * strength);
         const i = (y * mw + x) * 4;
         d[i + 3] = Math.round(a * 255);
-        const hn = this._noise(nx * 0.9 + t * 0.4 + 9.1, ny * 0.9 + t * 0.3 + 2.4);
-        const hue = (hn * 360 + (Math.random() - 0.5) * 16 + 360) % 360;
-        const sat = 0.9 + 0.1 * Math.random();
+        const hn = this._noise(nx * 1.3 + offX * 0.53 + 11.2, ny * 1.3 + offY * 0.53 + 4.8);
+        const hue = (hn * 360 + (Math.random() - 0.5) * 24 + 360) % 360;
+        const sat = 0.88 + 0.12 * Math.random();
         const [r, g, b] = hslToRgb(hue / 360, sat, 0.55);
         d[i] = r;
         d[i + 1] = g;
