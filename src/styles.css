@@ -915,11 +915,11 @@ input.settings-range[type="range"]:focus-visible { outline: 2px solid rgba(34, 2
 .settings-btn.primary:active { background: #e07400; transform: skewX(-18deg) translateX(2px) scale(0.96); }
 .settings-btn.primary.applied {
   background: #ffd166; border-color: #fff3d6; color: #1a0d02;
-  animation: apply-flash 0.5s ease;
+  animation: apply-flash 0.22s ease;
 }
 @keyframes apply-flash {
   0% { transform: skewX(-18deg) scale(1); }
-  35% { transform: skewX(-18deg) scale(0.93); filter: brightness(1.3); }
+  40% { transform: skewX(-18deg) scale(0.93); filter: brightness(1.3); }
   100% { transform: skewX(-18deg) scale(1); }
 }
 .settings-btn:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
