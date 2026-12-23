@@ -32,7 +32,7 @@ export const PRESET_DEFS = {
     throttle: { axis: 2, lowRaw: -1, highRaw: 1 },
     yaw: { axis: 3, center: 0, sign: 1 },
     roll: { axis: 0, center: 0, sign: 1 },
-    pitch: { axis: 1, center: 0, sign: 1 },
+    pitch: { axis: 1, center: 0, sign: -1 },
   },
 };
 
@@ -47,12 +47,43 @@ export const DEFAULT_CONTROLLER_SETTINGS = {
   cameraAxis2: 5, // axis for camera angle adjustment (down/up)
   flightModeAxis: 6, // position channel for stabilized <-> acro mode
   vtolAxis: 7, // position channel for FW (fixed wing) <-> MR (multirotor) on VTOL aircraft
-  vtolButton: 4, // button channel for FW/MR (many pads expose the switch as button B4)
+  vtolButton: null, // null = automático según el tipo de mando (PS4: B6; RC/BETAFPV: B4)
   throttleCenterZero: null, // null = auto: true en mandos estándar (PS4/Xbox), false en RC/custom
-  flightModeButton: 5, // botón alternativo al eje 6 (R1 en mando estándar)
-  angleDownButton: 6, // botón equivalente a L2 (gatillo izquierdo): baja la inclinación de la cámara
-  angleUpButton: 7, // botón equivalente a R2 (gatillo derecho): sube la inclinación de la cámara
+  flightModeButton: null, // null = auto (PS4: B7; RC: B5)
+  angleDownButton: null, // null = auto (PS4: B13; RC/BETAFPV: B6)
+  angleUpButton: null, // null = auto (PS4: B12; RC/BETAFPV: B7)
+  fovDownButton: null, // null = auto (PS4: B14; RC/custom: ninguno)
+  fovUpButton: null, // null = auto (PS4: B15; RC/custom: ninguno)
 };
+
+// Botones por defecto según el tipo de mando (solo se usan si el usuario no ha fijado un botón).
+// PS4/Xbox (standard): B6 = FW/MR, B7 = Estable/Acro, B13/B12 = ángulo −/+, B14/B15 = FOV −/+.
+export const PAD_BUTTONS_STANDARD = {
+  flightModeButton: 7,
+  vtolButton: 6,
+  angleDownButton: 13,
+  angleUpButton: 12,
+  fovDownButton: 14,
+  fovUpButton: 15,
+};
+// Emisora RC/BETAFPV: B4 = FW/MR (interruptor), B6/B7 = ángulo −/+; sin botones de FOV (usa ejes 4/5).
+export const PAD_BUTTONS_OTHER = {
+  flightModeButton: 5,
+  vtolButton: 4,
+  angleDownButton: 6,
+  angleUpButton: 7,
+  fovDownButton: -1,
+  fovUpButton: -1,
+};
+export function resolvePadButtons(settings = {}, standardPad = false) {
+  const defaults = standardPad ? PAD_BUTTONS_STANDARD : PAD_BUTTONS_OTHER;
+  const out = {};
+  for (const key of Object.keys(defaults)) {
+    const raw = settings[key];
+    out[key] = raw === null || raw === undefined ? defaults[key] : Number(raw);
+  }
+  return out;
+}
 
 function clonePreset(p) {
   return {
@@ -87,11 +118,8 @@ export function buildMapping(settings = {}, gp = null) {
   base.roll.sign *= inv.roll ? -1 : 1;
   base.pitch.sign *= inv.pitch ? -1 : 1;
   base.yaw.sign *= inv.yaw ? -1 : 1;
-  // En emisoras RC no estándar (p. ej. BETAFPV en modo custom) el cabeceo va invertido
-  // igual que en el mando estándar; los mandos estándar (PS4/Xbox) no se tocan.
-  if (base.id === 'custom' && (!gp || gp.mapping !== 'standard')) {
-    base.pitch.sign *= -1;
-  }
+  // (El preset RC ya lleva pitch.sign = -1: solo el cabeceo de RC va invertido;
+  //  el mando estándar PS4/Xbox conserva su pitch.sign = +1 sin tocar.)
   base.deadzone = s.deadzone ?? DEADZONE;
   base.expo = s.expo ?? EXPO;
   base.mode = s.mode;
@@ -99,13 +127,17 @@ export function buildMapping(settings = {}, gp = null) {
   base.cameraAxis2 = s.cameraAxis2;
   base.flightModeAxis = s.flightModeAxis;
   base.vtolAxis = s.vtolAxis;
-  base.vtolButton = s.vtolButton;
+  const standardPad = !!(gp && gp.mapping === 'standard');
+  const padButtons = resolvePadButtons(s, standardPad);
+  base.vtolButton = padButtons.vtolButton;
   base.throttleCenterZero = typeof s.throttleCenterZero === 'boolean'
     ? s.throttleCenterZero
     : base.id === 'standard';
-  base.flightModeButton = s.flightModeButton;
-  base.angleDownButton = s.angleDownButton;
-  base.angleUpButton = s.angleUpButton;
+  base.flightModeButton = padButtons.flightModeButton;
+  base.angleDownButton = padButtons.angleDownButton;
+  base.angleUpButton = padButtons.angleUpButton;
+  base.fovDownButton = padButtons.fovDownButton;
+  base.fovUpButton = padButtons.fovUpButton;
   return base;
 }
 
@@ -276,6 +308,16 @@ export function loadControllerSettings(storage) {
       ...parsed,
       invert: { ...DEFAULT_CONTROLLER_SETTINGS.invert, ...(parsed.invert || {}) },
     };
+    // Migración: configuraciones antiguas sin botones de FOV pasan a botones automáticos por tipo de mando
+    // (PS4: B6/B7/B13/B12/B14/B15; BETAFPV: B4 para FW/MR y B6/B7 para ángulo).
+    if (parsed.fovUpButton === undefined) {
+      loaded.flightModeButton = null;
+      loaded.vtolButton = null;
+      loaded.angleDownButton = null;
+      loaded.angleUpButton = null;
+      loaded.fovDownButton = null;
+      loaded.fovUpButton = null;
+    }
     return loaded;
   } catch {
     return { ...DEFAULT_CONTROLLER_SETTINGS, invert: { ...DEFAULT_CONTROLLER_SETTINGS.invert } };

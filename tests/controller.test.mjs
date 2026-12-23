@@ -52,7 +52,7 @@ test('RC AETR mapping: throttle axis 2, roll 0, pitch 1, yaw 3', () => {
   assert.equal(m.id, 'rc');
   const c = computeControls(m, gp([1, -1, 1, -1], ''));
   assert.equal(c.roll, 1);
-  assert.equal(c.pitch, -1);
+  assert.equal(c.pitch, 1); // RC conserva el cabeceo invertido (solo RC)
   assert.equal(c.throttle, 1);
   assert.equal(c.yaw, -1);
   assert.equal(PRESET_DEFS.rc.throttle.axis, 2);
@@ -107,12 +107,12 @@ test('detectAxisMove picks the largest moved axis and ignores noise', () => {
   assert.deepEqual(r2, { axis: 1, delta: 0.5 });
 });
 
-test('flight mode axis: default axis 6, configurable, button R1 default 5', () => {
+test('flight mode axis: default axis 6, configurable, auto button per pad', () => {
   assert.equal(DEFAULT_CONTROLLER_SETTINGS.flightModeAxis, 6);
-  assert.equal(DEFAULT_CONTROLLER_SETTINGS.flightModeButton, 5);
+  assert.equal(DEFAULT_CONTROLLER_SETTINGS.flightModeButton, null);
   const m = buildMapping(DEFAULT_CONTROLLER_SETTINGS, gp([], 'standard'));
   assert.equal(m.flightModeAxis, 6);
-  assert.equal(m.flightModeButton, 5);
+  assert.equal(m.flightModeButton, 7);
   const custom = buildMapping({ mode: 'rc', flightModeAxis: 7, flightModeButton: -1 }, gp([], ''));
   assert.equal(custom.flightModeAxis, 7);
   assert.equal(custom.flightModeButton, -1);
@@ -185,10 +185,12 @@ test('resolveVtolChannel: position channel FW <-> MR, center ignored, no repeats
   assert.equal(none.axisState, null);
 });
 
-test('VTOL button: default B4, configurable in mapping and disableable', () => {
-  assert.equal(DEFAULT_CONTROLLER_SETTINGS.vtolButton, 4);
-  const m = buildMapping(DEFAULT_CONTROLLER_SETTINGS, gp([], 'standard'));
-  assert.equal(m.vtolButton, 4);
+test('VTOL button: auto per pad (PS4 B6, RC/BETAFPV B4), configurable and disableable', () => {
+  assert.equal(DEFAULT_CONTROLLER_SETTINGS.vtolButton, null);
+  const std = buildMapping(DEFAULT_CONTROLLER_SETTINGS, gp([], 'standard'));
+  assert.equal(std.vtolButton, 6);
+  const rc = buildMapping(DEFAULT_CONTROLLER_SETTINGS, gp([], ''));
+  assert.equal(rc.vtolButton, 4);
   const custom = buildMapping({ mode: 'rc', vtolButton: 5 }, gp([], ''));
   assert.equal(custom.vtolButton, 5);
   const disabled = buildMapping({ mode: 'auto', vtolButton: -1 }, gp([], ''));
@@ -289,26 +291,43 @@ test('throttle center zero: default on standard, off RC, configurable', () => {
   assert.equal(computeControls(rcYes, gp([0, 0, 0, 0], '')).throttle, 0);
 });
 
-test('button equivalents: R1 mode (5), L1 VTOL (4), L2 angle down (6), R2 angle up (7), configurable', () => {
-  assert.equal(DEFAULT_CONTROLLER_SETTINGS.flightModeButton, 5);
-  assert.equal(DEFAULT_CONTROLLER_SETTINGS.vtolButton, 4);
-  assert.equal(DEFAULT_CONTROLLER_SETTINGS.angleDownButton, 6);
-  assert.equal(DEFAULT_CONTROLLER_SETTINGS.angleUpButton, 7);
-  const std = buildMapping(DEFAULT_CONTROLLER_SETTINGS, gp([0, 0, 0, 0]));
-  assert.equal(std.flightModeButton, 5);
-  assert.equal(std.vtolButton, 4);
-  assert.equal(std.angleDownButton, 6);
-  assert.equal(std.angleUpButton, 7);
+test('button equivalents: PS4 B6 FW/MR, B7 mode, B13/B12 angle, B14/B15 FOV; RC auto B4/B6/B7; configurable', () => {
+  // Por defecto los botones son automáticos (null) y se resuelven según el tipo de mando.
+  assert.equal(DEFAULT_CONTROLLER_SETTINGS.vtolButton, null);
+  assert.equal(DEFAULT_CONTROLLER_SETTINGS.flightModeButton, null);
+  assert.equal(DEFAULT_CONTROLLER_SETTINGS.angleDownButton, null);
+  assert.equal(DEFAULT_CONTROLLER_SETTINGS.angleUpButton, null);
+  assert.equal(DEFAULT_CONTROLLER_SETTINGS.fovDownButton, null);
+  assert.equal(DEFAULT_CONTROLLER_SETTINGS.fovUpButton, null);
+
+  const std = buildMapping(DEFAULT_CONTROLLER_SETTINGS, gp([0, 0, 0, 0], 'standard'));
+  assert.equal(std.vtolButton, 6);
+  assert.equal(std.flightModeButton, 7);
+  assert.equal(std.angleDownButton, 13);
+  assert.equal(std.angleUpButton, 12);
+  assert.equal(std.fovDownButton, 14);
+  assert.equal(std.fovUpButton, 15);
+
+  const rc = buildMapping(DEFAULT_CONTROLLER_SETTINGS, gp([], ''));
+  assert.equal(rc.vtolButton, 4);
+  assert.equal(rc.angleDownButton, 6);
+  assert.equal(rc.angleUpButton, 7);
+  assert.equal(rc.fovDownButton, -1);
+  assert.equal(rc.fovUpButton, -1);
+
   const custom = buildMapping({
-    mode: 'standard', flightModeButton: 7, vtolButton: -1, angleDownButton: 8, angleUpButton: 9,
-  }, gp([0, 0, 0, 0]));
-  assert.equal(custom.flightModeButton, 7);
+    mode: 'standard', flightModeButton: 8, vtolButton: -1, angleDownButton: 9, angleUpButton: 10,
+    fovDownButton: 11, fovUpButton: 12,
+  }, gp([0, 0, 0, 0], 'standard'));
+  assert.equal(custom.flightModeButton, 8);
   assert.equal(custom.vtolButton, -1);
-  assert.equal(custom.angleDownButton, 8);
-  assert.equal(custom.angleUpButton, 9);
+  assert.equal(custom.angleDownButton, 9);
+  assert.equal(custom.angleUpButton, 10);
+  assert.equal(custom.fovDownButton, 11);
+  assert.equal(custom.fovUpButton, 12);
 });
 
-test('RC custom pitch is inverted like the gamepad, standard pad pitch untouched', () => {
+test('pitch: RC/custom stays inverted (sign -1), standard PS4/Xbox stays +1', () => {
   const custom = makeCustomMapping({
     baseline: [0.02, -0.03, 0.01, 0.0],
     gasLow: [0.02, -0.03, -1, 0.0],
@@ -316,15 +335,20 @@ test('RC custom pitch is inverted like the gamepad, standard pad pitch untouched
     rollAxis: 0, rollSign: 1, pitchAxis: 1, pitchSign: -1, yawAxis: 3, yawSign: 1,
   });
   assert.equal(custom.pitch.sign, -1);
-  // Emisora RC no estándar (BETAFPV, mapping ''): el cabeceo se invierte.
+  // Emisora RC no estándar (BETAFPV, mapping ''): conserva el cabeceo invertido.
   const rcMap = buildMapping({ mode: 'custom', custom }, gp([0, 0, 0, 0], ''));
   assert.equal(rcMap.id, 'custom');
-  assert.equal(rcMap.pitch.sign, 1);
+  assert.equal(rcMap.pitch.sign, -1);
   const rcCtl = computeControls(rcMap, gp([1, -1, 1, -1], ''));
-  assert.ok(rcCtl.pitch < -0.9, 'stick arriba en RC = morro abajo');
-  // Mando estándar (PS4/Xbox): su pitch no se toca.
-  const stdMap = buildMapping({ mode: 'custom', custom }, gp([0, 0, 0, 0], 'standard'));
-  assert.equal(stdMap.pitch.sign, -1);
+  assert.ok(rcCtl.pitch > 0.9, 'stick arriba en RC = morro arriba (invertido)');
+  // Preset RC: también invertido.
+  assert.equal(PRESET_DEFS.rc.pitch.sign, -1);
+  // Mando estándar (PS4/Xbox): su pitch no se toca (+1, stick arriba = morro abajo).
+  assert.equal(PRESET_DEFS.standard.pitch.sign, 1);
+  const stdMap = buildMapping(DEFAULT_CONTROLLER_SETTINGS, gp([0, 0, 0, 0], 'standard'));
+  assert.equal(stdMap.pitch.sign, 1);
+  const stdCtl = computeControls(stdMap, gp([1, -1, 1, -1], 'standard'));
+  assert.ok(stdCtl.pitch < -0.9, 'stick arriba en mando estándar = morro abajo');
 });
 
 test('keyboardFlightControls: WASD flies, arrows pitch/roll; ground view uses IJKL for throttle/yaw', () => {

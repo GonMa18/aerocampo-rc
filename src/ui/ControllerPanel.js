@@ -123,6 +123,8 @@ export class ControllerPanel {
     this.btnMode = $('#ctrl-btn-mode');
     this.btnAngleDown = $('#ctrl-btn-angle-down');
     this.btnAngleUp = $('#ctrl-btn-angle-up');
+    this.btnFovDown = $('#ctrl-btn-fov-down');
+    this.btnFovUp = $('#ctrl-btn-fov-up');
     this.throttleCenter = $('#ctrl-throttle-center');
     this._axisOptsKey = '';
     this._btnOptsKey = '';
@@ -163,6 +165,8 @@ export class ControllerPanel {
       ['flightModeButton', this.btnMode],
       ['angleDownButton', this.btnAngleDown],
       ['angleUpButton', this.btnAngleUp],
+      ['fovDownButton', this.btnFovDown],
+      ['fovUpButton', this.btnFovUp],
     ]) {
       if (!el) continue;
       el.addEventListener('change', () => {
@@ -319,28 +323,30 @@ export class ControllerPanel {
     this.padSelect.disabled = !pads.length;
   }
 
-  /** Rellena los desplegables de botones equivalentes (modo, FW/MR y cámara L2/R2). */
+  /** Rellena los desplegables de botones equivalentes (modo, FW/MR, ángulo cámara y FOV). */
   _refreshButtonSelect(force = false) {
     const buttonsLen = (this.input.pad?.buttons || []).length;
-    const s = this.input.settings || {};
+    const map = this.input.mapping || {};
     const defs = [
-      ['flightModeButton', this.btnMode, 5],
-      ['vtolButton', this.btnVtol, 4],
-      ['angleDownButton', this.btnAngleDown, 3],
-      ['angleUpButton', this.btnAngleUp, 1],
+      ['flightModeButton', this.btnMode, 7],
+      ['vtolButton', this.btnVtol, 6],
+      ['angleDownButton', this.btnAngleDown, 13],
+      ['angleUpButton', this.btnAngleUp, 12],
+      ['fovDownButton', this.btnFovDown, 14],
+      ['fovUpButton', this.btnFovUp, 15],
     ];
     let maxIdx = Math.max(9, buttonsLen - 1);
-    for (const [k] of defs) {
-      const n = Number(s[k]);
+    for (const [k, , def] of defs) {
+      const n = Number(map[k] ?? def);
       if (Number.isFinite(n) && n > maxIdx) maxIdx = n;
     }
     const count = Math.max(buttonsLen, maxIdx + 1, 10);
-    const key = `${buttonsLen}|${count}`;
+    const key = `${buttonsLen}|${count}|${defs.map(([k, , def]) => map[k] ?? def).join(',')}`;
     if (!force && this._btnOptsKey === key) return;
     this._btnOptsKey = key;
     for (const [k, el, def] of defs) {
       if (!el) continue;
-      const raw = s[k];
+      const raw = map[k];
       const cur = raw === undefined || raw === null ? def : Number(raw);
       let html = '<option value="-1">Ninguno</option>';
       for (let i = 0; i < count; i++) {
@@ -356,7 +362,7 @@ export class ControllerPanel {
     const axesLen = (this.input.axes || []).length;
     const buttonsLen = (this.input.pad?.buttons || []).length;
     const s = this.input.settings || {};
-    const rawFallbackBtn = Number(s.vtolButton);
+    const rawFallbackBtn = Number(this.input.mapping?.vtolButton ?? s.vtolButton);
     const fallbackBtn = Number.isFinite(rawFallbackBtn) && rawFallbackBtn >= 0 ? rawFallbackBtn : -1;
     let maxIdx = Math.max(9, axesLen - 1);
     for (const k of ['cameraAxis', 'cameraAxis2', 'flightModeAxis', 'vtolAxis']) {
@@ -512,7 +518,7 @@ export class ControllerPanel {
     // muestra en esa barra el valor del botón sustituto (pulsado = +1 MR, suelto = -1 FW).
     const axesView = Array.from(axes);
     const vtolAxisIdx = Number(s.vtolAxis ?? 7);
-    const vtolBtnIdx = Number(s.vtolButton ?? 4);
+    const vtolBtnIdx = Number(input.mapping?.vtolButton ?? s.vtolButton ?? 4);
     if (Number.isFinite(vtolAxisIdx) && vtolAxisIdx >= axesView.length && vtolAxisIdx >= 0
         && Number.isFinite(vtolBtnIdx) && vtolBtnIdx >= 0) {
       const b = input.pad?.buttons?.[vtolBtnIdx];
@@ -531,6 +537,8 @@ export class ControllerPanel {
     addBtnRole('vtolButton', 'FW/MR');
     addBtnRole('angleDownButton', 'ÁNG−');
     addBtnRole('angleUpButton', 'ÁNG+');
+    addBtnRole('fovDownButton', 'FOV−');
+    addBtnRole('fovUpButton', 'FOV+');
     renderButtonValues(this.axisButtons, input.pad?.buttons || [], btnRoles);
     const c = input.controls || { throttle: 0, roll: 0, pitch: 0, yaw: 0 };
     const thr = `${Math.round(clamp(c.throttle, 0, 1) * 100)}%`;
