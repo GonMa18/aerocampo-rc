@@ -125,6 +125,8 @@ export class ControllerPanel {
     this.btnAngleUp = $('#ctrl-btn-angle-up');
     this.btnFovDown = $('#ctrl-btn-fov-down');
     this.btnFovUp = $('#ctrl-btn-fov-up');
+    this.btnRetry = $('#ctrl-btn-retry');
+    this.btnCycleCamera = $('#ctrl-btn-cycle-camera');
     this.throttleCenter = $('#ctrl-throttle-center');
     this._axisOptsKey = '';
     this._btnOptsKey = '';
@@ -167,6 +169,8 @@ export class ControllerPanel {
       ['angleUpButton', this.btnAngleUp],
       ['fovDownButton', this.btnFovDown],
       ['fovUpButton', this.btnFovUp],
+      ['retryButton', this.btnRetry],
+      ['cycleCameraButton', this.btnCycleCamera],
     ]) {
       if (!el) continue;
       el.addEventListener('change', () => {
@@ -334,6 +338,8 @@ export class ControllerPanel {
       ['angleUpButton', this.btnAngleUp, 12],
       ['fovDownButton', this.btnFovDown, 14],
       ['fovUpButton', this.btnFovUp, 15],
+      ['retryButton', this.btnRetry, 6],
+      ['cycleCameraButton', this.btnCycleCamera, 7],
     ];
     let maxIdx = Math.max(9, buttonsLen - 1);
     for (const [k, , def] of defs) {
@@ -539,6 +545,8 @@ export class ControllerPanel {
     addBtnRole('angleUpButton', 'ÁNG+');
     addBtnRole('fovDownButton', 'FOV−');
     addBtnRole('fovUpButton', 'FOV+');
+    addBtnRole('retryButton', 'REINICIAR');
+    addBtnRole('cycleCameraButton', 'CÁMARA');
     renderButtonValues(this.axisButtons, input.pad?.buttons || [], btnRoles);
     const c = input.controls || { throttle: 0, roll: 0, pitch: 0, yaw: 0 };
     const thr = `${Math.round(clamp(c.throttle, 0, 1) * 100)}%`;

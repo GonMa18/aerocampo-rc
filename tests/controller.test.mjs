@@ -112,7 +112,7 @@ test('flight mode axis: default axis 6, configurable, auto button per pad', () =
   assert.equal(DEFAULT_CONTROLLER_SETTINGS.flightModeButton, null);
   const m = buildMapping(DEFAULT_CONTROLLER_SETTINGS, gp([], 'standard'));
   assert.equal(m.flightModeAxis, 6);
-  assert.equal(m.flightModeButton, 7);
+  assert.equal(m.flightModeButton, 5);
   const custom = buildMapping({ mode: 'rc', flightModeAxis: 7, flightModeButton: -1 }, gp([], ''));
   assert.equal(custom.flightModeAxis, 7);
   assert.equal(custom.flightModeButton, -1);
@@ -185,10 +185,10 @@ test('resolveVtolChannel: position channel FW <-> MR, center ignored, no repeats
   assert.equal(none.axisState, null);
 });
 
-test('VTOL button: auto per pad (PS4 B6, RC/BETAFPV B4), configurable and disableable', () => {
+test('VTOL button: auto per pad (PS4 and RC/BETAFPV B4), configurable and disableable', () => {
   assert.equal(DEFAULT_CONTROLLER_SETTINGS.vtolButton, null);
   const std = buildMapping(DEFAULT_CONTROLLER_SETTINGS, gp([], 'standard'));
-  assert.equal(std.vtolButton, 6);
+  assert.equal(std.vtolButton, 4);
   const rc = buildMapping(DEFAULT_CONTROLLER_SETTINGS, gp([], ''));
   assert.equal(rc.vtolButton, 4);
   const custom = buildMapping({ mode: 'rc', vtolButton: 5 }, gp([], ''));
@@ -291,7 +291,7 @@ test('throttle center zero: default on standard, off RC, configurable', () => {
   assert.equal(computeControls(rcYes, gp([0, 0, 0, 0], '')).throttle, 0);
 });
 
-test('button equivalents: PS4 B6 FW/MR, B7 mode, B13/B12 angle, B14/B15 FOV; RC auto B4/B6/B7; configurable', () => {
+test('button equivalents: PS4 B4 FW/MR, B5 mode, B6 retry, B7 camera, B13/B12 angle, B14/B15 FOV; configurable', () => {
   // Por defecto los botones son automáticos (null) y se resuelven según el tipo de mando.
   assert.equal(DEFAULT_CONTROLLER_SETTINGS.vtolButton, null);
   assert.equal(DEFAULT_CONTROLLER_SETTINGS.flightModeButton, null);
@@ -299,10 +299,14 @@ test('button equivalents: PS4 B6 FW/MR, B7 mode, B13/B12 angle, B14/B15 FOV; RC 
   assert.equal(DEFAULT_CONTROLLER_SETTINGS.angleUpButton, null);
   assert.equal(DEFAULT_CONTROLLER_SETTINGS.fovDownButton, null);
   assert.equal(DEFAULT_CONTROLLER_SETTINGS.fovUpButton, null);
+  assert.equal(DEFAULT_CONTROLLER_SETTINGS.retryButton, null);
+  assert.equal(DEFAULT_CONTROLLER_SETTINGS.cycleCameraButton, null);
 
   const std = buildMapping(DEFAULT_CONTROLLER_SETTINGS, gp([0, 0, 0, 0], 'standard'));
-  assert.equal(std.vtolButton, 6);
-  assert.equal(std.flightModeButton, 7);
+  assert.equal(std.vtolButton, 4);
+  assert.equal(std.flightModeButton, 5);
+  assert.equal(std.retryButton, 6);
+  assert.equal(std.cycleCameraButton, 7);
   assert.equal(std.angleDownButton, 13);
   assert.equal(std.angleUpButton, 12);
   assert.equal(std.fovDownButton, 14);
@@ -310,6 +314,8 @@ test('button equivalents: PS4 B6 FW/MR, B7 mode, B13/B12 angle, B14/B15 FOV; RC 
 
   const rc = buildMapping(DEFAULT_CONTROLLER_SETTINGS, gp([], ''));
   assert.equal(rc.vtolButton, 4);
+  assert.equal(rc.retryButton, 3);
+  assert.equal(rc.cycleCameraButton, 1);
   assert.equal(rc.angleDownButton, 6);
   assert.equal(rc.angleUpButton, 7);
   assert.equal(rc.fovDownButton, -1);
@@ -317,7 +323,7 @@ test('button equivalents: PS4 B6 FW/MR, B7 mode, B13/B12 angle, B14/B15 FOV; RC 
 
   const custom = buildMapping({
     mode: 'standard', flightModeButton: 8, vtolButton: -1, angleDownButton: 9, angleUpButton: 10,
-    fovDownButton: 11, fovUpButton: 12,
+    fovDownButton: 11, fovUpButton: 12, retryButton: 13, cycleCameraButton: 14,
   }, gp([0, 0, 0, 0], 'standard'));
   assert.equal(custom.flightModeButton, 8);
   assert.equal(custom.vtolButton, -1);
@@ -325,6 +331,8 @@ test('button equivalents: PS4 B6 FW/MR, B7 mode, B13/B12 angle, B14/B15 FOV; RC 
   assert.equal(custom.angleUpButton, 10);
   assert.equal(custom.fovDownButton, 11);
   assert.equal(custom.fovUpButton, 12);
+  assert.equal(custom.retryButton, 13);
+  assert.equal(custom.cycleCameraButton, 14);
 });
 
 test('pitch: RC/custom stays inverted (sign -1), standard PS4/Xbox stays +1', () => {

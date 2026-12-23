@@ -54,19 +54,24 @@ export const DEFAULT_CONTROLLER_SETTINGS = {
   angleUpButton: null, // null = auto (PS4: B12; RC/BETAFPV: B7)
   fovDownButton: null, // null = auto (PS4: B14; RC/custom: ninguno)
   fovUpButton: null, // null = auto (PS4: B15; RC/custom: ninguno)
+  retryButton: null, // null = auto (PS4: B6; RC/custom: B3)
+  cycleCameraButton: null, // null = auto (PS4: B7; RC/custom: B1)
 };
 
 // Botones por defecto según el tipo de mando (solo se usan si el usuario no ha fijado un botón).
-// PS4/Xbox (standard): B6 = FW/MR, B7 = Estable/Acro, B13/B12 = ángulo −/+, B14/B15 = FOV −/+.
+// PS4/Xbox (standard): B4 = FW/MR, B5 = Estable/Acro, B6 = reiniciar, B7 = cambiar cámara,
+// B13/B12 = ángulo −/+, B14/B15 = FOV −/+.
 export const PAD_BUTTONS_STANDARD = {
-  flightModeButton: 7,
-  vtolButton: 6,
+  flightModeButton: 5,
+  vtolButton: 4,
   angleDownButton: 13,
   angleUpButton: 12,
   fovDownButton: 14,
   fovUpButton: 15,
+  retryButton: 6,
+  cycleCameraButton: 7,
 };
-// Emisora RC/BETAFPV: B4 = FW/MR (interruptor), B6/B7 = ángulo −/+; sin botones de FOV (usa ejes 4/5).
+// Emisora RC/BETAFPV: B4 = FW/MR (interruptor), B6/B7 = ángulo −/+, B3 = reiniciar, B1 = cámara.
 export const PAD_BUTTONS_OTHER = {
   flightModeButton: 5,
   vtolButton: 4,
@@ -74,6 +79,8 @@ export const PAD_BUTTONS_OTHER = {
   angleUpButton: 7,
   fovDownButton: -1,
   fovUpButton: -1,
+  retryButton: 3,
+  cycleCameraButton: 1,
 };
 export function resolvePadButtons(settings = {}, standardPad = false) {
   const defaults = standardPad ? PAD_BUTTONS_STANDARD : PAD_BUTTONS_OTHER;
@@ -138,6 +145,8 @@ export function buildMapping(settings = {}, gp = null) {
   base.angleUpButton = padButtons.angleUpButton;
   base.fovDownButton = padButtons.fovDownButton;
   base.fovUpButton = padButtons.fovUpButton;
+  base.retryButton = padButtons.retryButton;
+  base.cycleCameraButton = padButtons.cycleCameraButton;
   return base;
 }
 
@@ -317,6 +326,8 @@ export function loadControllerSettings(storage) {
       loaded.angleUpButton = null;
       loaded.fovDownButton = null;
       loaded.fovUpButton = null;
+      loaded.retryButton = null;
+      loaded.cycleCameraButton = null;
     }
     return loaded;
   } catch {
