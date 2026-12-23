@@ -139,6 +139,10 @@ export class World {
     ];
     this.time = 0;
     this._focus = new THREE.Vector3();
+    this._snapTarget = new THREE.Vector3();
+    // Base ortonormal de la luz para alinear la rejilla de la sombra al texel
+    this._sunRight = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), SUN_DIR).normalize();
+    this._sunUp = new THREE.Vector3().crossVectors(SUN_DIR, this._sunRight).normalize();
     this._buildSkyAndLights();
     this._buildTerrain();
     this._buildAirfield();
@@ -147,6 +151,28 @@ export class World {
     this._buildFpvCourse();
     this._buildVegetation();
     this._buildClouds();
+    this._maximizeTextureAnisotropy();
+  }
+
+  /** Usa la anisotropía máxima de la GPU en todas las texturas del mundo
+   *  (suelo, pista, césped...) para que no se vean borrosas en ángulos rasantes. */
+  _maximizeTextureAnisotropy() {
+    const maxAniso = Math.max(1, this.renderer?.capabilities?.getMaxAnisotropy?.() || 8);
+    const seen = new Set();
+    this.scene.traverse((obj) => {
+      const mats = Array.isArray(obj.material) ? obj.material : (obj.material ? [obj.material] : []);
+      for (const mat of mats) {
+        const maps = [mat.map, mat.alphaMap, mat.normalMap, mat.roughnessMap, mat.metalnessMap, mat.emissiveMap];
+        for (const tex of maps) {
+          if (!tex || seen.has(tex)) continue;
+          seen.add(tex);
+          if ((tex.anisotropy || 1) < maxAniso) {
+            tex.anisotropy = maxAniso;
+            tex.needsUpdate = true;
+          }
+        }
+      }
+    });
   }
 
   getGround = (x, z) => groundInfoAt(x, z);
@@ -167,7 +193,7 @@ export class World {
     scene.add(this.hemi);
     this.sun = new THREE.DirectionalLight(0xfff1d6, 2.5);
     this.sun.castShadow = true;
-    this.sun.shadow.mapSize.set(2048, 2048);
+    this.sun.shadow.mapSize.set(4096, 4096);
     const sc = this.sun.shadow.camera;
     sc.left = -125; sc.right = 125; sc.top = 125; sc.bottom = -125; sc.near = 20; sc.far = 760;
     this.sun.shadow.bias = -0.00035;
@@ -1176,10 +1202,28 @@ export class World {
     if (focusPos) this._focus.copy(focusPos);
     else this._focus.copy(AIRFIELD_CENTER);
     const f = this._focus;
-    const groundY = Math.max(0, f.y);
-    this.sun.target.position.set(f.x, groundY, f.z);
-    this.sun.position.set(f.x + SUN_DIR.x * 320, groundY + SUN_DIR.y * 320, f.z + SUN_DIR.z * 320);
+    // Objetivo de la sombra centrado en el foco (aeronave/piloto), redondeado a
+    // múltiplos de texel del shadow map para evitar que las sombras "naden" y
+    // parpadeen (shimmer) cuando la cámara/avión se mueve rápido.
+    const sc = this.sun.shadow.camera;
+    const mapSize = this.sun.shadow.mapSize.x || 2048;
+    const texel = (sc.right - sc.left) / mapSize;
+    const sx = f.x;
+    const sy = Math.max(0, f.y);
+    const sz = f.z;
+    const projR = sx * this._sunRight.x + sy * this._sunRight.y + sz * this._sunRight.z;
+    const projU = sx * this._sunUp.x + sy * this._sunUp.y + sz * this._sunUp.z;
+    const snapR = Math.round(projR / texel) * texel - projR;
+    const snapU = Math.round(projU / texel) * texel - projU;
+    this._snapTarget.set(
+      sx + this._sunRight.x * snapR + this._sunUp.x * snapU,
+      sy + this._sunRight.y * snapR + this._sunUp.y * snapU,
+      sz + this._sunRight.z * snapR + this._sunUp.z * snapU,
+    );
+    this.sun.target.position.copy(this._snapTarget);
+    this.sun.position.copy(this._snapTarget).addScaledVector(SUN_DIR, 320);
     this.sun.target.updateMatrixWorld();
+    this.sun.updateMatrixWorld();
     if (this.sky) this.sky.position.copy(this.cameraPosition || f);
 
     if (this.windsock) {
