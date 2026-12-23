@@ -6,7 +6,7 @@ export const CAMERA_MODES = {
     key: 'chase', label: '3.ª persona', short: 'Tercera persona', icon: '🎥',
     hint: 'Cámara persecutoria detrás del avión o dron.',
     fov: { min: 35, max: 110, def: 62, step: 1, label: 'Campo visual (FOV)' },
-    angle: { min: -10, max: 70, def: 16, step: 1, label: 'Elevación' },
+    angle: { min: 0, max: 70, def: 16, step: 1, label: 'Elevación' },
   },
   fpv: {
     key: 'fpv', label: 'FPV', short: 'FPV', icon: '🥽',
@@ -595,7 +595,8 @@ export class CameraRig {
         this._e.setFromQuaternion(quat, 'YXZ');
         const yaw = this._e.y;
         const dist = aircraft.def?.model?.chaseDist || 6.5;
-        const elev = clamp(conf.angle * DEG + this.orbitPitch, -0.3, 1.35);
+        // Nunca por debajo del vehículo: como mínimo a su altura (elevación 0).
+        const elev = clamp(conf.angle * DEG + this.orbitPitch, 0, 1.35);
         const oy = yaw + this.orbitYaw;
         // behind vector at yaw (yaw=0 faces -Z, so behind = +Z)
         const bx = Math.sin(oy), bz = Math.cos(oy);
@@ -605,6 +606,9 @@ export class CameraRig {
         // keep camera above terrain
         const gi = this.world.groundInfoAt(desired.x, desired.z);
         if (desired.y < gi.y + 0.45) desired.y = gi.y + 0.45;
+        // Altura mínima: a la misma altura o ligeramente por encima del vehículo.
+        const minCamY = targetY + 0.15;
+        if (desired.y < minCamY) desired.y = minCamY;
         // Cámara chase rígida: la posición y el punto de mira se calculan cada frame
         // respecto al avión, sin retraso de suavizado. Así el avión queda siempre fijo
         // en el encuadre aunque acelere o ascienda a fondo (sin temblar ni salirse).

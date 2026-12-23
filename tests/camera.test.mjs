@@ -274,3 +274,34 @@ test('ground camera: anchored to the pilot head and follows movement', () => {
   assert.ok(Math.abs(camera.position.y - (0.5 + 1.63)) < 1e-6, 'la cámara sigue en Y');
   assert.ok(Math.abs(camera.position.z - 20) < 1e-6, 'la cámara sigue en Z');
 });
+
+test('chase camera: never drops below the aircraft, even with a negative elevation', () => {
+  const storage = memStorage();
+  const camera = new THREE.PerspectiveCamera(62, 16 / 9, 0.08, 1000);
+  const rig = new CameraRig(camera, mockWorld(), storage);
+  const racing = { ...drone, id: 'racing-test', model: { ...drone.model, chaseDist: 4.3 } };
+  rig.setAircraft(racing);
+  rig.setMode('flight');
+  rig.setFlightMode('chase');
+  // Un ángulo negativo no debe colocar la cámara por debajo del dron.
+  rig.setAngle(-10);
+  assert.ok(rig.settings.chase.angle >= 0, 'la elevación mínima es 0°');
+  rig.snap();
+  const pos = new THREE.Vector3(0, 40, 0);
+  rig.update(1 / 60, 0, {
+    mode: 'flight',
+    aircraft: { position: pos, quaternion: LEVEL, def: racing },
+    pilot,
+  });
+  assert.ok(camera.position.y > pos.y, `cámara por encima con elevación negativa (${camera.position.y} vs ${pos.y})`);
+
+  // Con elevación 0° la cámara queda a la altura del vehículo o ligeramente por encima.
+  rig.setAngle(0);
+  rig.snap();
+  rig.update(1 / 60, 1 / 60, {
+    mode: 'flight',
+    aircraft: { position: pos, quaternion: LEVEL, def: racing },
+    pilot,
+  });
+  assert.ok(camera.position.y > pos.y, `cámara por encima con elevación 0° (${camera.position.y} vs ${pos.y})`);
+});
