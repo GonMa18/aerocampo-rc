@@ -971,7 +971,7 @@ function updateFlight(dt) {
     pilot.setFlightPose(true);
   }
 
-  // Botones equivalentes a L2/R2 (por defecto B3 = bajar inclinación, B1 = subirla) en mandos estándar.
+  // Botones equivalentes a L2/R2 (por defecto B6 = bajar inclinación, B7 = subirla) en mandos estándar.
   if (standardPad) {
     if (angleDownButton >= 0) {
       heldFire('angBtnDown', input.padPressed(angleDownButton), input.padDown(angleDownButton), dt, () => adjustAngleBy(-1));
