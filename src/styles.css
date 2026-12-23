@@ -745,6 +745,10 @@ input[type="range"]::-moz-range-thumb {
 .modal-settings .modal-close:hover::after { opacity: 1; }
 .modal-settings .modal-close:hover::before { transform: translate(4px, -4px); }
 .modal-settings .modal-close:hover .modal-close-x { transform: skewX(8deg) translate(4px, -4px); }
+/* Al pulsar, el cuadrado vuelve a su sitio cubriendo la L naranja, como el resto de botones. */
+.modal-settings .modal-close:active::after { opacity: 0; }
+.modal-settings .modal-close:active::before { transform: none; }
+.modal-settings .modal-close:active .modal-close-x { transform: skewX(8deg); }
 /* Pestañas: mismo estilo que los botones (caja oscura + L al hover). Se abren por abajo y se
    apoyan en una línea horizontal común; la sección activa se pinta de naranja y tapa la línea. */
 .settings-tabs {
