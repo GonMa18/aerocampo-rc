@@ -114,6 +114,7 @@ const ui = {
   btnKeyboard: $('#btn-keyboard'),
   btnHelp: $('#btn-help'),
   btnSound: $('#btn-sound'),
+  btnConfig: $('#btn-config'),
   ctlVolume: $('#ctl-volume'),
   camCollapse: $('#cam-collapse'),
   canvas: $('#scene'),
@@ -1243,6 +1244,11 @@ document.addEventListener('change', (e) => {
 ui.brandHome.addEventListener('click', goHome);
 
 ui.btnSettings.addEventListener('click', () => {
+  audio.unlock();
+  audio.click();
+  openModal('settings');
+});
+ui.btnConfig?.addEventListener('click', () => {
   audio.unlock();
   audio.click();
   openModal('settings');
