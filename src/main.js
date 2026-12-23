@@ -1563,6 +1563,7 @@ function frame(now) {
       tele: physics.getTelemetry(),
       flightMode: rig.activeFlightMode,
       fpvAnalog: rig.fpvAnalogActive,
+      analogStatic: rig.fpvStatic,
       stationLabel: rig.activeFlightMode === 'ground' ? 'Cabeza del piloto' : rig.station.label,
       flightTime,
       battery,

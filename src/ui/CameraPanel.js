@@ -24,6 +24,9 @@ export class CameraPanel {
     this.keysEl = q('keys');
     this.resetEl = q('reset');
     this.signalEl = q('signal');
+    this.staticRow = q('staticRow');
+    this.staticEl = q('static');
+    this.staticVal = q('staticVal');
 
     this.signalEl?.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-analog]');
@@ -31,6 +34,11 @@ export class CameraPanel {
       this.rig.setFpvAnalog(btn.dataset.analog === '1');
       this.onChange();
     });
+    this.staticEl?.addEventListener('input', () => {
+      this.rig.setFpvStatic(Number(this.staticEl.value) / 100);
+      this.onChange();
+    });
+    this.staticEl?.addEventListener('change', () => this.staticEl.blur());
 
     this.tabsEl.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-cam-mode]');
@@ -130,12 +138,23 @@ export class CameraPanel {
     if (!this.signalEl) return;
     const show = this.rig.mode === 'flight' && this.rig.activeFlightMode === 'fpv';
     this.signalEl.classList.toggle('hidden', !show);
-    if (!show) return;
+    if (!show) {
+      this.staticRow?.classList.add('hidden');
+      return;
+    }
     const analog = this.rig.fpvAnalog;
     for (const btn of this.signalEl.querySelectorAll('[data-analog]')) {
       const active = (btn.dataset.analog === '1') === analog;
       btn.classList.toggle('active', active);
       btn.setAttribute('aria-pressed', String(active));
+    }
+    if (this.staticRow) {
+      this.staticRow.classList.toggle('hidden', !analog);
+      if (analog && this.staticEl) {
+        const pct = Math.round(this.rig.fpvStatic * 100);
+        setRange(this.staticEl, pct);
+        if (this.staticVal) this.staticVal.textContent = `${pct}%`;
+      }
     }
   }
 
