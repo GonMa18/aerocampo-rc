@@ -881,35 +881,40 @@ input.settings-range[type="range"]:focus-visible { outline: 2px solid rgba(34, 2
   clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
   transition: filter 0.15s ease, transform 0.2s ease;
 }
-/* Estilo «Volver» de la referencia: caja oscura redondeada con esquinas cian. */
+/* Cancelar y Restablecer con el mismo estilo que cerrar/Aplicar pero con L azul cian:
+   caja oscura, L oculta que se revela al hover y la caja se desliza para cubrirla al pulsar. */
 .settings-btn.ghost, .settings-btn.reset {
-  color: #eef7ff;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1.5px solid rgba(200, 226, 246, 0.45);
-  border-radius: 4px;
+  color: #eaf4ff;
+  background: transparent;
+  border: 0;
+  border-radius: 2px;
   clip-path: none;
-  transform: skewX(-18deg);
+  transform: skewX(-8deg);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
 }
 .settings-btn.reset { margin-right: auto; padding: 11px 26px; letter-spacing: 0.04em; }
-.settings-btn.ghost .btn-label, .settings-btn.reset .btn-label { display: inline-block; transform: skewX(18deg); }
-.settings-btn.ghost::before, .settings-btn.reset::before {
-  content: ""; position: absolute; top: 0; left: 0; z-index: 1; pointer-events: none;
-  width: 15px; height: 13px;
-  border-top: 4px solid #22d3ee; border-left: 4px solid #22d3ee;
-  border-top-left-radius: 4px;
-}
+.settings-btn.ghost .btn-label, .settings-btn.reset .btn-label { display: inline-block; transform: skewX(8deg); transition: transform 0.1s ease; }
 .settings-btn.ghost::after, .settings-btn.reset::after {
-  content: ""; position: absolute; right: 0; bottom: 0; z-index: 1; pointer-events: none;
-  width: 15px; height: 13px;
-  border-bottom: 4px solid #22d3ee; border-right: 4px solid #22d3ee;
-  border-bottom-right-radius: 4px;
+  content: ""; position: absolute; inset: 0; z-index: -2; pointer-events: none;
+  background:
+    linear-gradient(#22d3ee, #22d3ee) left bottom / 5px 100% no-repeat,
+    linear-gradient(#22d3ee, #22d3ee) left bottom / 100% 5px no-repeat;
+  border-radius: 2px;
+  opacity: 0; transition: opacity 0.1s ease;
 }
-.settings-btn.ghost:hover, .settings-btn.reset:hover {
-  color: #fff;
-  background: rgba(255, 255, 255, 0.16);
-  border-color: rgba(210, 235, 252, 0.55);
-  transform: skewX(-18deg) translateX(2px);
+.settings-btn.ghost::before, .settings-btn.reset::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: #16293d;
+  border-radius: 2px;
+  transition: transform 0.1s ease;
 }
+.settings-btn.ghost:hover, .settings-btn.reset:hover { color: #fff; }
+.settings-btn.ghost:hover::after, .settings-btn.reset:hover::after { opacity: 1; }
+.settings-btn.ghost:hover::before, .settings-btn.reset:hover::before { transform: translate(4px, -4px); }
+.settings-btn.ghost:hover .btn-label, .settings-btn.reset:hover .btn-label { transform: skewX(8deg) translate(4px, -4px); }
+.settings-btn.ghost:active::after, .settings-btn.reset:active::after { opacity: 0; }
+.settings-btn.ghost:active::before, .settings-btn.reset:active::before { transform: none; }
+.settings-btn.ghost:active .btn-label, .settings-btn.reset:active .btn-label { transform: skewX(8deg); }
 /* Aplicar con el estilo de la cruz de cerrar: caja oscura, texto claro y L naranja
    abajo a la izquierda que se revela al pasar el ratón; al pulsar la caja se desliza
    de vuelta para cubrir la L, igual que al quitar el ratón. */
