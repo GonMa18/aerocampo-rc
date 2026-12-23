@@ -726,8 +726,8 @@ input[type="range"]::-moz-range-thumb {
 .modal-settings .modal-close::after {
   content: ""; position: absolute; inset: 0; z-index: -2;
   background:
-    linear-gradient(#f7941d, #f7941d) left bottom / 4px 100% no-repeat,
-    linear-gradient(#f7941d, #f7941d) left bottom / 100% 4px no-repeat;
+    linear-gradient(#f98200, #f98200) left bottom / 4px 100% no-repeat,
+    linear-gradient(#f98200, #f98200) left bottom / 100% 4px no-repeat;
   border-radius: 2px;
   opacity: 0; transition: opacity 0.15s ease;
 }
@@ -754,8 +754,8 @@ input[type="range"]::-moz-range-thumb {
 .settings-tab.active {
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0) 46%),
-    linear-gradient(180deg, #fb923c, #ea580c);
-  border-color: #fdba74; color: #1a0d02;
+    linear-gradient(180deg, #ffa63d, #f98200 60%, #e06f00);
+  border-color: #ffc46b; color: #1a0d02;
   text-shadow: none;
 }
 .settings-tab:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
@@ -817,7 +817,7 @@ input.settings-range[type="range"]:focus-visible { outline: 2px solid rgba(34, 2
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0) 45%),
     repeating-linear-gradient(-58deg, rgba(0, 0, 0, 0.05) 0 8px, transparent 8px 16px),
-    linear-gradient(100deg, #f97316, #fb923c 62%, #fdba74);
+    linear-gradient(100deg, #f98200, #ffa333 62%, #ffc46b);
   opacity: 0; transition: opacity 0.18s ease;
 }
 .settings-item:hover {
