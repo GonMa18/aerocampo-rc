@@ -117,6 +117,13 @@
         <div id="cam-body">
           <p class="cam-hint" data-cam="hint"></p>
           <div class="cam-tabs" data-cam="tabs" role="group" aria-label="Modo de cámara"></div>
+          <div class="cam-signal hidden" data-cam="signal">
+            <span class="cam-signal-label">Señal FPV</span>
+            <div class="cam-signal-opts" role="group" aria-label="Señal de la cámara FPV">
+              <button type="button" data-analog="0">Digital</button>
+              <button type="button" data-analog="1">Analógica</button>
+            </div>
+          </div>
           <div class="slider-row">
             <label for="cam-fov"><span data-cam="fovLabel">Campo visual (FOV)</span> <output data-cam="fovVal">62°</output></label>
             <input type="range" id="cam-fov" data-cam="fov" min="35" max="110" step="1" value="62" />
@@ -550,6 +557,13 @@
             <div class="settings-pane cam-pane hidden" data-pane="camera">
               <p class="cam-hint" data-cam="hint"></p>
               <div class="cam-tabs" data-cam="tabs" role="group" aria-label="Modo de cámara"></div>
+          <div class="cam-signal hidden" data-cam="signal">
+            <span class="cam-signal-label">Señal FPV</span>
+            <div class="cam-signal-opts" role="group" aria-label="Señal de la cámara FPV">
+              <button type="button" data-analog="0">Digital</button>
+              <button type="button" data-analog="1">Analógica</button>
+            </div>
+          </div>
               <div class="slider-row">
                 <label for="set-cam-fov"><span data-cam="fovLabel">Campo visual (FOV)</span> <output data-cam="fovVal">62°</output></label>
                 <input type="range" id="set-cam-fov" data-cam="fov" class="settings-range" min="35" max="110" step="1" value="62" />

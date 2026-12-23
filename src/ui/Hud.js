@@ -535,10 +535,10 @@ export class Hud {
   /* ------------------------------ Update -------------------------------- */
 
   update(state) {
-    const { tele, flightMode, stationLabel, flightTime, battery, pilot, time = 0 } = state;
+    const { tele, flightMode, fpvAnalog = false, stationLabel, flightTime, battery, pilot, time = 0 } = state;
     const crashed = !!tele.crashed;
-    const isAnalog = flightMode === 'analog' && !crashed;
-    const isFpv = (flightMode === 'fpv' || flightMode === 'analog') && !crashed;
+    const isAnalog = flightMode === 'fpv' && !!fpvAnalog && !crashed;
+    const isFpv = flightMode === 'fpv' && !crashed;
     const isGround = flightMode === 'ground' && !crashed;
     if (this._last.fpv !== isFpv || this._last.analog !== isAnalog) {
       this._last.fpv = isFpv;

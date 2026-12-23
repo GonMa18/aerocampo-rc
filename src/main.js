@@ -1562,6 +1562,7 @@ function frame(now) {
     hud.update({
       tele: physics.getTelemetry(),
       flightMode: rig.activeFlightMode,
+      fpvAnalog: rig.fpvAnalogActive,
       stationLabel: rig.activeFlightMode === 'ground' ? 'Cabeza del piloto' : rig.station.label,
       flightTime,
       battery,

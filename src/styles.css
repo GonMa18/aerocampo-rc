@@ -1702,6 +1702,23 @@ fieldset, .check-row { border: 0; margin: 0; padding: 0; }
 .cam-pane .cam-keys { font-size: 10.5px; color: var(--dim); letter-spacing: 0.04em; text-transform: uppercase; font-weight: 700; }
 .cam-pane #cam-reset { padding: 10px 22px; }
 
+/* Selector Digital / Analógica de la señal FPV (solo visible en modo FPV) */
+.cam-signal { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 2px 0 10px; }
+.cam-signal-label {
+  font: 800 11px/1 var(--font); font-style: italic; text-transform: uppercase;
+  letter-spacing: 0.1em; color: #d9f4ff;
+}
+.cam-signal-opts { display: flex; gap: 4px; }
+.cam-signal-opts button {
+  padding: 7px 12px; border: 0; border-radius: 2px; cursor: pointer;
+  background: #16293d; color: #cfe6ff;
+  font: 800 10.5px/1 var(--font); font-style: italic; text-transform: uppercase; letter-spacing: 0.06em;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.cam-signal-opts button:hover { background: #1e3a55; color: #fff; }
+.cam-signal-opts button.active { background: #f98200; color: #221304; }
+.cam-pane .cam-signal { margin: 0; }
+
 /* Botones generales (.btn): mismo efecto que los de Configuración — la caja y el texto
    se deslizan en diagonal al pasar el ratón y descubren la L de color; al pulsar se cubre. */
 .btn {

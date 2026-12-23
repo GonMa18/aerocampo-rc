@@ -23,6 +23,14 @@ export class CameraPanel {
     this.angleVal = q('angleVal');
     this.keysEl = q('keys');
     this.resetEl = q('reset');
+    this.signalEl = q('signal');
+
+    this.signalEl?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-analog]');
+      if (!btn) return;
+      this.rig.setFpvAnalog(btn.dataset.analog === '1');
+      this.onChange();
+    });
 
     this.tabsEl.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-cam-mode]');
@@ -77,7 +85,7 @@ export class CameraPanel {
   refresh() {
     const rig = this.rig;
     const isFlight = rig.mode === 'flight';
-    const modeKeys = isFlight ? ['chase', 'fpv', 'analog', 'ground'] : ['walk', 'person', 'free'];
+    const modeKeys = isFlight ? ['chase', 'fpv', 'ground'] : ['walk', 'person', 'free'];
     const active = rig.activeKey;
     this.tabsEl.innerHTML = modeKeys
       .map((key) => {
@@ -113,7 +121,22 @@ export class CameraPanel {
     }
     if (this.keysEl) this.keysEl.textContent = keysText;
 
+    this._syncSignal();
     this.syncValues();
+  }
+
+  /** Selector Digital/Analógico: solo se muestra cuando la cámara activa es la FPV. */
+  _syncSignal() {
+    if (!this.signalEl) return;
+    const show = this.rig.mode === 'flight' && this.rig.activeFlightMode === 'fpv';
+    this.signalEl.classList.toggle('hidden', !show);
+    if (!show) return;
+    const analog = this.rig.fpvAnalog;
+    for (const btn of this.signalEl.querySelectorAll('[data-analog]')) {
+      const active = (btn.dataset.analog === '1') === analog;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    }
   }
 
   syncValues() {
