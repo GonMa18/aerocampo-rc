@@ -19,6 +19,10 @@ export class AnalogFX {
     this.vtears = [];
     this.smudges = [];
     this.rollY = 0;
+    this.rollActive = false;
+    this.rollCooldown = 1.5 + Math.random() * 3.5;
+    this.rollH = 0.16;
+    this.rollSpeed = 0;
     this.dropout = 0;
     this.dropoutAlpha = 0;
     this.vslip = 0;
@@ -230,6 +234,8 @@ export class AnalogFX {
         this.smudges.length = 0;
         this.dropout = 0;
         this.vslip = 0;
+        this.rollActive = false;
+        this.rollCooldown = 1.5 + Math.random() * 3.5;
       }
       this.wasActive = false;
       return;
@@ -503,31 +509,46 @@ export class AnalogFX {
       ctx.restore();
     }
 
-    // 4) Banda rodante de estática (pierde sincronía y baja por la pantalla)
-    const barH = h * (0.12 + 0.1 * s);
-    this.rollY += dt * (h * (0.35 + 0.9 * s) + 40);
-    if (this.rollY > h + barH) this.rollY = -barH;
-    const ry = this.rollY;
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(0, ry, w, barH);
-    ctx.clip();
-    const grad = ctx.createLinearGradient(0, ry, 0, ry + barH);
-    grad.addColorStop(0, 'rgba(255,255,255,0)');
-    grad.addColorStop(0.42, `rgba(255,255,255,${(0.06 + 0.2 * s).toFixed(3)})`);
-    grad.addColorStop(0.5, `rgba(255,255,255,${(0.12 + 0.3 * s).toFixed(3)})`);
-    grad.addColorStop(0.58, `rgba(255,255,255,${(0.06 + 0.2 * s).toFixed(3)})`);
-    grad.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, ry, w, barH);
-    this._fillNoise(ctx, 0, ry, w, barH, 0.08 + 0.35 * s);
-    if (rb > 0.05) {
-      ctx.globalCompositeOperation = 'screen';
-      ctx.globalAlpha = 0.12 + 0.3 * rb;
-      ctx.fillStyle = `hsl(${(this.frameFlip * 90 + 200) % 360}, 90%, 60%)`;
-      ctx.fillRect(0, ry + barH * 0.5, w, Math.max(1, barH * 0.08));
+    // 4) Banda rodante de estática: aparece de vez en cuando, en momentos y con
+    //    velocidad/grosor aleatorios (no un ciclo fijo ni siempre presente).
+    this.rollCooldown -= dt;
+    if (!this.rollActive && this.rollCooldown <= 0) {
+      this.rollActive = true;
+      this.rollH = 0.06 + rand() * 0.16;
+      this.rollY = -(h * this.rollH) - 4;
+      this.rollSpeed = h * (0.35 + rand() * 0.8) * (0.7 + 0.5 * s);
     }
-    ctx.restore();
+    if (this.rollActive) {
+      const barH = h * this.rollH;
+      this.rollY += dt * this.rollSpeed;
+      if (this.rollY > h + barH + 4) {
+        this.rollActive = false;
+        // Próximo pase tras un tiempo aleatorio (más probable con más Nieve)
+        this.rollCooldown = (1.4 + rand() * 5.5) * (1.15 - 0.55 * s);
+      } else {
+        const ry = this.rollY;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, ry, w, barH);
+        ctx.clip();
+        const grad = ctx.createLinearGradient(0, ry, 0, ry + barH);
+        grad.addColorStop(0, 'rgba(255,255,255,0)');
+        grad.addColorStop(0.42, `rgba(255,255,255,${(0.06 + 0.2 * s).toFixed(3)})`);
+        grad.addColorStop(0.5, `rgba(255,255,255,${(0.12 + 0.3 * s).toFixed(3)})`);
+        grad.addColorStop(0.58, `rgba(255,255,255,${(0.06 + 0.2 * s).toFixed(3)})`);
+        grad.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, ry, w, barH);
+        this._fillNoise(ctx, 0, ry, w, barH, 0.08 + 0.35 * s);
+        if (rb > 0.05) {
+          ctx.globalCompositeOperation = 'screen';
+          ctx.globalAlpha = 0.12 + 0.3 * rb;
+          ctx.fillStyle = `hsl(${(this.frameFlip * 90 + 200) % 360}, 90%, 60%)`;
+          ctx.fillRect(0, ry + barH * 0.5, w, Math.max(1, barH * 0.08));
+        }
+        ctx.restore();
+      }
+    }
 
     // 5) Líneas de sincronía horizontales brillantes sueltas
     this.lineAcc += dt * (5 + 22 * s);
