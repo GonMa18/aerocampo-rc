@@ -686,11 +686,10 @@ input[type="range"]::-moz-range-thumb {
 .modal-settings {
   width: min(560px, 100%); border-radius: 0;
   border: 1px solid rgba(34, 211, 238, 0.3);
-  /* Fondo de la referencia: azul marino oscuro con trama diagonal fina. */
+  /* Fondo de la referencia: azul marino plano con trama diagonal fina. */
   background:
-    radial-gradient(120% 140% at 0% 0%, rgba(22, 44, 72, 0.55), transparent 70%),
     repeating-linear-gradient(-58deg, rgba(148, 197, 255, 0.05) 0 1.5px, transparent 1.5px 8px),
-    linear-gradient(160deg, rgba(13, 27, 46, 0.98), rgba(4, 10, 18, 0.98));
+    #0b1a2b;
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - 22px), calc(100% - 22px) 100%, 0 100%);
 }
 .modal-settings .modal-head {
