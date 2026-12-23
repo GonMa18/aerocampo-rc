@@ -336,7 +336,7 @@
                 <p class="hint small">Con mando: pulsa el botón <kbd>A</kbd> para capturar.</p>
               </div>
               <div class="field">
-                <label>Ejes extra (cámara y modo de vuelo)</label>
+                <label>Controles extra (cámara y modos de vuelo)</label>
                 <div class="axis-map-grid">
                   <div class="axis-map-field">
                     <span>FOV cámara</span>
@@ -350,8 +350,16 @@
                     <span>Modo Estab./Acro</span>
                     <div class="select-wrap"><select id="ctrl-axis-mode" aria-label="Eje modo de vuelo"></select></div>
                   </div>
+                  <div class="axis-map-field">
+                    <span>Modo FW/MR (eje)</span>
+                    <div class="select-wrap"><select id="ctrl-axis-vtol" aria-label="Eje modo FW/MR"></select></div>
+                  </div>
+                  <div class="axis-map-field">
+                    <span>Modo FW/MR (botón)</span>
+                    <div class="select-wrap"><select id="ctrl-btn-vtol" aria-label="Botón modo FW/MR"></select></div>
+                  </div>
                 </div>
-                <p class="hint small">Por defecto eje 4 = FOV, eje 5 = inclinación y eje 6 = modo (abajo Acro, arriba Estabilizado, centro = no toca). Elige «Ninguno» para desactivar un canal. Si tu mando mueve un canal que no aparece como eje, lo verás en la rejilla de botones (valor de 0.00 a 1.00).</p>
+                <p class="hint small">Por defecto: eje 4 = FOV, eje 5 = inclinación, eje 6 = Estabilizado/Acro (abajo Acro, arriba Estabilizado) y eje 7 = FW/MR en la Vulture (abajo MR multirrotor, arriba FW ala fija). Centro = no toca. En mandos que solo reportan 7 ejes (0–6), como la BETAFPV en Windows, el Eje 7 lee automáticamente el interruptor B4 (pulsado = MR, suelto = FW). «Modo FW/MR (botón)» permite usar otro botón. Elige «Ninguno» para desactivar un canal.</p>
               </div>
               <div class="field">
                 <label>Ajuste fino</label>
@@ -407,10 +415,11 @@
               <div class="help-row"><span>Gas · alabeo · cabeceo · guiñada</span><span class="keys"><kbd>Sticks / canales</kbd></span></div>
               <div class="help-row"><span>Cambiar cámara (3.ª persona → FPV → suelo)</span><span class="keys"><kbd>C</kbd> o <kbd>B</kbd></span></div>
               <div class="help-row"><span>Estación de cámara fija</span><span class="keys"><kbd>G</kbd></span></div>
-              <div class="help-row"><span>FOV − / + (en FPV, el de la cámara a bordo)</span><span class="keys"><kbd>←</kbd><kbd>→</kbd> o <kbd>LB</kbd><kbd>RB</kbd></span></div>
-              <div class="help-row"><span>Elevación / inclinación − / + (en FPV, la cámara)</span><span class="keys"><kbd>↑</kbd><kbd>↓</kbd> o <kbd>LT</kbd><kbd>RT</kbd></span></div>
+              <div class="help-row"><span>FOV − / + (en FPV, el de la cámara a bordo)</span><span class="keys"><kbd>←</kbd><kbd>→</kbd> o eje 4 (centrado)</span></div>
+              <div class="help-row"><span>Elevación / inclinación − / + (en FPV, la cámara)</span><span class="keys"><kbd>↑</kbd><kbd>↓</kbd> o eje 5 (centrado)</span></div>
               <div class="help-row"><span>FPV: FOV e inclinación propios de cada aeronave</span><span class="keys">Panel Cámara o teclas; se guardan por avión/dron</span></div>
               <div class="help-row"><span>Modo de vuelo: Estabilizado ↔ Acro</span><span class="keys"><kbd>X</kbd> o eje 6 (posición)</span></div>
+              <div class="help-row"><span>Modo FW/MR (Vulture): avión ↔ dron</span><span class="keys"><kbd>V</kbd> o eje 7 (en BETAFPV, interruptor B4)</span></div>
               <div class="help-row"><span>Reiniciar en el despegue</span><span class="keys"><kbd>R</kbd> o <kbd>Y</kbd></span></div>
               <div class="help-row"><span>Pausa</span><span class="keys"><kbd>P</kbd> / <kbd>Esc</kbd> o <kbd>Start</kbd></span></div>
               <div class="help-row"><span>Volver a pie</span><span class="keys"><kbd>Back</kbd> o pausa</span></div>

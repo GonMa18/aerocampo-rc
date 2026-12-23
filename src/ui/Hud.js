@@ -565,6 +565,8 @@ export class Hud {
     const batPct = Math.round(clamp(battery, 0, 1) * 100);
     const timeStr = formatTime(flightTime);
     const acro = tele.mode === 'acro';
+    const vtolTag = tele.vtol && tele.vehicleMode ? (tele.vehicleMode === 'mr' ? 'MR' : 'FW') : null;
+    const vtolPrefix = vtolTag ? `${vtolTag} · ` : '';
 
     setText(this.el.speed, kmh);
     setText(this.el.ms, `${fmt.dec1(ms)} m/s`);
@@ -577,11 +579,12 @@ export class Hud {
     const batClass = battery > 0.4 ? 'ok' : battery > 0.18 ? 'mid' : 'low';
     if (this.el.batBar && this.el.batBar.className !== batClass) this.el.batBar.className = batClass;
     setText(this.el.time, timeStr);
-    setText(this.el.modeMini, acro ? 'Acro' : 'Estabilizado');
+    setText(this.el.modeMini, `${vtolPrefix}${acro ? 'Acro' : 'Estabilizado'}`);
 
     // Chip de modo
-    setText(this.el.hudMode, acro ? 'ACRO' : 'ESTABILIZADO');
+    setText(this.el.hudMode, `${vtolPrefix}${acro ? 'ACRO' : 'ESTABILIZADO'}`);
     setClass(this.el.hudMode, 'acro', acro);
+    setClass(this.el.hudMode, 'mr', tele.vtol && tele.vehicleMode === 'mr');
 
     // OSD FPV
     setText(this.el.osdSpeed, kmh);

@@ -4,7 +4,7 @@ import { buildAircraftModel } from './world/models.js';
 import { AIRCRAFT_BY_ID, DEFAULT_AIRCRAFT_ID } from './data/aircraft.js';
 import { getSpawnPose, getDisplayPose, AircraftPhysics } from './sim/FlightModel.js';
 import { Input } from './input/Input.js';
-import { resolveFlightModeChannel } from './input/controller.js';
+import { resolveFlightModeChannel, resolveVtolChannel } from './input/controller.js';
 import { CameraRig, CAMERA_MODES } from './game/CameraRig.js';
 import { Pilot } from './game/Pilot.js';
 import { AudioEngine } from './audio/AudioEngine.js';
@@ -243,9 +243,15 @@ function mountAircraft(nextDef) {
     spinners: model.userData.dyn?.spinners || [],
     rotors: model.userData.dyn?.rotors || [],
     blur: model.userData.blur || [],
+    tiltGroups: model.userData.dyn?.tiltGroups || [],
+    tiltT: 0,
   };
   physics = new AircraftPhysics(def, world.groundInfoAt, world.obstacleAt);
   physics.setMode(restoreFlightModePrefs() || def.physics.defaultMode || 'stabilized');
+  if (physics.vtol) physics.setVehicleMode(restoreVtolModePrefs() || 'fw');
+  // Tilt de motores delanteros en su posición inicial (FW o MR), sin animación al montar.
+  anim.tiltT = physics.vtol && physics.vehicleMode === 'mr' ? 1 : 0;
+  applyVtolTilt(anim);
   displayPose = getDisplayPose(def, world.groundInfoAt);
   applyDisplayPose();
   hud.setAircraft(def);
@@ -256,6 +262,11 @@ function resetAircraft({ silent = true } = {}) {
   if (!physics) return;
   physics.reset(getSpawnPose(def, world.groundInfoAt));
   physics.setMode(restoreFlightModePrefs() || def.physics.defaultMode || 'stabilized');
+  if (physics.vtol) physics.setVehicleMode(restoreVtolModePrefs() || 'fw');
+  if (anim) {
+    anim.tiltT = physics.vtol && physics.vehicleMode === 'mr' ? 1 : 0;
+    applyVtolTilt(anim);
+  }
   flightTime = 0;
   maxSpeedKmh = 0;
   battery = 1;
@@ -287,8 +298,28 @@ function selectAircraft(id) {
 /*  Animación de hélices / rotores                                             */
 /* ========================================================================== */
 
+/** Aplica el ángulo de tilt (0 = FW mirando al frente, 1 = MR mirando hacia arriba). */
+function applyVtolTilt(a = anim) {
+  if (!a || !a.tiltGroups || !a.tiltGroups.length) return;
+  const t = clamp(a.tiltT ?? 0, 0, 1);
+  const eased = t * t * (3 - 2 * t); // ease-in-out suave
+  const angle = eased * (Math.PI / 2);
+  for (const tg of a.tiltGroups) tg.rotation.x = angle;
+}
+
 function animateProps(dt) {
   if (!model || !physics) return;
+  // Tilt suave de los motores/hélices delanteros al cambiar FW ↔ MR (~0,5 s).
+  if (anim && anim.tiltGroups && anim.tiltGroups.length) {
+    const target = physics.vtol && physics.vehicleMode === 'mr' ? 1 : 0;
+    const cur = anim.tiltT ?? 0;
+    if (cur !== target && dt > 0) {
+      const rate = dt / 0.5;
+      const diff = target - cur;
+      anim.tiltT = Math.abs(diff) <= rate ? target : cur + Math.sign(diff) * rate;
+    }
+    applyVtolTilt(anim);
+  }
   const flying = mode === 'flight';
   const crashed = flying && physics.crashed;
   const power = flying ? clamp(physics.enginePower, 0, 1) : 0;
@@ -302,8 +333,13 @@ function animateProps(dt) {
         r.rotation.y += dt * (i % 2 === 0 ? 1 : -1) * speed;
       }
     } else {
-      const speed = 5 + power * 102 + air * 26;
-      for (const s of anim.spinners) s.rotation.z -= dt * speed;
+      const mr = physics.vtol && physics.vehicleMode === 'mr';
+      const speed = mr ? 8 + power * 120 : 5 + power * 102 + air * 26;
+      for (const s of anim.spinners) {
+        // En FW la hélice de sustentación del boom queda parada; en MR giran las tres.
+        if (physics.vtol && !mr && s.name === 'tailLiftProp') continue;
+        s.rotation.z -= dt * speed;
+      }
     }
   }
 
@@ -469,6 +505,22 @@ function restoreFlightModePrefs() {
   return null;
 }
 
+// Modo VTOL FW/MR persistente (solo aeronaves VTOL como la Vulture)
+function saveVtolModePrefs() {
+  try {
+    if (!physics?.vtol) return;
+    localStorage.setItem('aerocampo.vtolMode', physics.vehicleMode || 'fw');
+  } catch { /* ignore */ }
+}
+
+function restoreVtolModePrefs() {
+  try {
+    const saved = localStorage.getItem('aerocampo.vtolMode');
+    if (saved === 'fw' || saved === 'mr') return saved;
+  } catch { /* ignore */ }
+  return null;
+}
+
 function startFlight() {
   if (mode === 'intro') return;
   if (mode === 'flight') return;
@@ -592,6 +644,32 @@ function groundStationKey() {
   rig.snap();
   audio.click();
   toasts.show(`Cámara fija: ${st.label}`, { type: 'info', icon: '📹', duration: 2200 });
+}
+
+function setVtolMode(mode) {
+  if (!physics?.vtol || (mode !== 'fw' && mode !== 'mr')) return false;
+  if (!physics.setVehicleMode(mode)) return false;
+  saveVtolModePrefs();
+  audio.click();
+  if (mode === 'mr') {
+    toasts.show('Modo MR · Multirrotor: despega, cierne y maniobra como un dron', {
+      type: 'info',
+      icon: '🚁',
+      duration: 2500,
+    });
+  } else {
+    toasts.show('Modo FW · Ala fija: vuelve a volar como avión', {
+      type: 'info',
+      icon: '✈️',
+      duration: 2500,
+    });
+  }
+  return true;
+}
+
+function toggleVtolMode() {
+  if (!physics?.vtol) return false;
+  return setVtolMode(physics.vehicleMode === 'mr' ? 'fw' : 'mr');
 }
 
 function toggleFlightMode(force = null) {
@@ -743,8 +821,9 @@ function updateFlight(dt) {
   if (input.wasPressed('KeyC') || input.padPressed(1)) cycleCamera(); // C / B: cambiar modo cámara (bien)
   if (input.wasPressed('KeyG')) groundStationKey();
   if (input.wasPressed('KeyX')) toggleFlightMode(); // teclado X sigue funcionando
+  if (input.wasPressed('KeyV')) toggleVtolMode(); // V: FW/MR (solo Vulture)
 
-  // --- Ejes de gamepad (por defecto 4/5/6, configurables) ---
+  // --- Ejes de gamepad (por defecto 4/5/6/7, configurables) ---
   // Tal como pediste: eje 4 = FOV cámara, eje 5 = inclinación cámara, eje 6 = cambio Estabilizado/Acro.
   // En medio = no toca. Mover arriba/abajo = ajustar.
   const axes = input.axes || [];
@@ -800,6 +879,39 @@ function updateFlight(dt) {
   if (modeChannel.mode && physics.mode !== 'libre') {
     toggleFlightMode(modeChannel.mode);
   }
+
+  // Eje FW/MR (por defecto eje 7): canal de POSICION ala fija <-> multirrotor, solo en aeronaves VTOL.
+  // Mismo comportamiento que el eje de modo: solo actúa al cambiar de posición.
+  // Si el mando no reporta ese eje (p. ej. BETAFPV solo expone 7 ejes, 0-6, y su interruptor
+  // llega como botón B4), se usa el botón configurado (por defecto B4) como eje virtual.
+  if (physics.vtol) {
+    const vtolAxis = Number((input.mapping && input.mapping.vtolAxis !== undefined)
+      ? input.mapping.vtolAxis : (input.settings?.vtolAxis ?? 7));
+    const vtolButton = Number((input.mapping && input.mapping.vtolButton !== undefined)
+      ? input.mapping.vtolButton : (input.settings?.vtolButton ?? 4));
+    const axes = input.axes || [];
+    const axisConfigured = Number.isFinite(vtolAxis) && vtolAxis >= 0;
+    const axisAvailable = axisConfigured && vtolAxis < axes.length;
+    let vtolRaw = axisAvailable ? readAxis(vtolAxis) : null;
+    let vtolBtnRaw = null;
+    if (!axisAvailable && Number.isFinite(vtolButton) && vtolButton >= 0) {
+      const b = input.pad?.buttons?.[vtolButton];
+      if (b) {
+        vtolBtnRaw = (b.pressed || Number(b.value ?? 0) > 0.5) ? 1 : 0;
+        // Eje virtual: si el usuario eligió un eje que el mando no reporta,
+        // el botón actúa exactamente como ese eje (pulsado = +1/MR, suelto = 0 -> FW).
+        if (axisConfigured) vtolRaw = vtolBtnRaw;
+      }
+    }
+    const prevVtolChannel = holdState.get('_vtolChannel') || null;
+    const vtolChannel = resolveVtolChannel({ axis: vtolRaw, button: vtolBtnRaw }, prevVtolChannel);
+    holdState.set('_vtolChannel', {
+      axisState: vtolChannel.axisState,
+      buttonState: vtolChannel.buttonState,
+    });
+    if (vtolChannel.mode) setVtolMode(vtolChannel.mode);
+  }
+
   if (input.padPressed(8)) { // Back: salir
     exitFlight();
     return;
@@ -818,7 +930,7 @@ function updateFlight(dt) {
   // Estadísticas
   maxSpeedKmh = Math.max(maxSpeedKmh, physics.vel.length() * 3.6);
   flightTime += dt;
-  battery = Math.max(0, battery - dt * (def.physics.kind === 'quad' ? 0.0016 : 0.001));
+  battery = Math.max(0, battery - dt * (physics.activeKind === 'quad' ? 0.0016 : 0.001));
 
   // Física: SOLO input.controls (mando / emisora), nunca el teclado.
   accumulator = Math.min(accumulator + dt, 0.12);
@@ -1093,7 +1205,7 @@ function frame(now) {
   // Audio
   audio.update({
     mode,
-    kind: def?.physics?.kind === 'quad' ? 'quad' : 'plane',
+    kind: physics?.activeKind || (def?.physics?.kind === 'quad' ? 'quad' : 'plane'),
     throttle: mode === 'flight' ? physics.enginePower : 0,
     speed: mode === 'flight' ? physics.vel.length() : 0,
     muted: audio.muted,
@@ -1140,6 +1252,9 @@ window.__aero = {
       onboard: { ...rig.getOnboardSettings() },
       aircraft: def?.id || null,
       physicsMode: physics?.mode || null,
+      vehicleMode: physics?.vehicleMode || null,
+      vtol: !!physics?.vtol,
+      activeKind: physics?.activeKind || null,
       padConnected: input.connected,
       padName: input.padName,
       pos: physics ? { x: physics.pos.x, y: physics.pos.y, z: physics.pos.z } : null,
@@ -1153,6 +1268,7 @@ window.__aero = {
   },
   rig, input, world, pilot, audio, camera, renderer, scene, hud, camPanel, hangar, controllerPanel, toasts,
   selectAircraft, startFlight, exitFlight, cycleCamera, cycleWalkCamera, toggleFlightMode, retryFlight,
+  setVtolMode, toggleVtolMode,
   resetAircraft: () => { resetAircraft({ silent: true }); updatePills(); },
   openModal, closeModal, enterField, groundStationKey, adjustFovBy, adjustAngleBy,
 };
