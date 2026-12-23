@@ -1182,6 +1182,7 @@ function frame(now) {
     mode,
     aircraft: { position: model.position, quaternion: model.quaternion, def },
     pilot,
+    velocity: mode === 'flight' && physics ? physics.vel : null,
   });
   world.cameraPosition = camera.position;
   world.update(dt, elapsed, focus);
