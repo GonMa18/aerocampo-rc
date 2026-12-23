@@ -48,6 +48,14 @@ test('botón de modo: solo en mando estándar', () => {
   assert.deepEqual(resolve('modeButton', 'flight').buttons, [5]);
 });
 
+test('ángulo con botones: solo en mando estándar; en emisora RC B6/B7 no bajan ni suben ángulo', () => {
+  const rc = { padButtons: rcButtons, padStandard: false };
+  assert.deepEqual(resolve('angleDown', 'flight', rc).buttons, []);
+  assert.deepEqual(resolve('angleUp', 'flight', rc).buttons, []);
+  assert.deepEqual(resolve('angleDown', 'flight').buttons, [13]);
+  assert.deepEqual(resolve('angleUp', 'flight').buttons, [12]);
+});
+
 test('fuentes duplicadas se deduplican', () => {
   const { buttons } = resolve('startFlight', 'walk', { padButtons: { ...stdButtons, retryButton: 3 } });
   assert.deepEqual(buttons, [3]);

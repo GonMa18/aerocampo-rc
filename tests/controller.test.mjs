@@ -316,8 +316,9 @@ test('button equivalents: PS4 B4 FW/MR, B5 mode, B6 retry, B7 camera, B13/B12 an
   assert.equal(rc.vtolButton, 4);
   assert.equal(rc.retryButton, 3);
   assert.equal(rc.cycleCameraButton, 1);
-  assert.equal(rc.angleDownButton, 6);
-  assert.equal(rc.angleUpButton, 7);
+  // Emisora RC: B6/B7 son el interruptor de 3 posiciones del eje 6; no regulan ángulo/FOV.
+  assert.equal(rc.angleDownButton, -1);
+  assert.equal(rc.angleUpButton, -1);
   assert.equal(rc.fovDownButton, -1);
   assert.equal(rc.fovUpButton, -1);
 
