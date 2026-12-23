@@ -124,6 +124,10 @@
               <button type="button" data-analog="1">Analógica</button>
             </div>
           </div>
+          <div class="cam-signal-slider hidden" data-cam="staticRow">
+            <div class="cam-signal-slider-head"><span>Nieve</span><output data-cam="staticVal">50%</output></div>
+            <input type="range" data-cam="static" class="settings-range" min="0" max="100" step="1" value="50" aria-label="Nivel de nieve" />
+          </div>
           <div class="slider-row">
             <label for="cam-fov"><span data-cam="fovLabel">Campo visual (FOV)</span> <output data-cam="fovVal">62°</output></label>
             <input type="range" id="cam-fov" data-cam="fov" min="35" max="110" step="1" value="62" />
@@ -563,6 +567,10 @@
               <button type="button" data-analog="0">Digital</button>
               <button type="button" data-analog="1">Analógica</button>
             </div>
+          </div>
+          <div class="cam-signal-slider hidden" data-cam="staticRow">
+            <div class="cam-signal-slider-head"><span>Nieve</span><output data-cam="staticVal">50%</output></div>
+            <input type="range" data-cam="static" class="settings-range" min="0" max="100" step="1" value="50" aria-label="Nivel de nieve" />
           </div>
               <div class="slider-row">
                 <label for="set-cam-fov"><span data-cam="fovLabel">Campo visual (FOV)</span> <output data-cam="fovVal">62°</output></label>

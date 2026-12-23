@@ -535,7 +535,12 @@ export class Hud {
   /* ------------------------------ Update -------------------------------- */
 
   update(state) {
-    const { tele, flightMode, fpvAnalog = false, stationLabel, flightTime, battery, pilot, time = 0 } = state;
+    const { tele, flightMode, fpvAnalog = false, analogStatic = 0.5, stationLabel, flightTime, battery, pilot, time = 0 } = state;
+    const staticLevel = Math.max(0, Math.min(1, analogStatic));
+    if (this._last.static !== staticLevel) {
+      this._last.static = staticLevel;
+      this.hud.style.setProperty('--analog-static', String(staticLevel));
+    }
     const crashed = !!tele.crashed;
     const isAnalog = flightMode === 'fpv' && !!fpvAnalog && !crashed;
     const isFpv = flightMode === 'fpv' && !crashed;

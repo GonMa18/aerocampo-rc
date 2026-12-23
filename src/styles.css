@@ -1718,6 +1718,14 @@ fieldset, .check-row { border: 0; margin: 0; padding: 0; }
 .cam-signal-opts button:hover { background: #1e3a55; color: #fff; }
 .cam-signal-opts button.active { background: #f98200; color: #221304; }
 .cam-pane .cam-signal { margin: 0; }
+.cam-signal-slider { margin: -4px 0 10px; }
+.cam-signal-slider-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px;
+  font: 800 11px/1 var(--font); font-style: italic; text-transform: uppercase;
+  letter-spacing: 0.1em; color: #d9f4ff;
+}
+.cam-signal-slider-head output { color: var(--cyan); font-weight: 900; font-variant-numeric: tabular-nums; }
+.cam-pane .cam-signal-slider { margin: 0; }
 
 /* Botones generales (.btn): mismo efecto que los de Configuración — la caja y el texto
    se deslizan en diagonal al pasar el ratón y descubren la L de color; al pulsar se cubre. */
@@ -1767,14 +1775,24 @@ fieldset, .check-row { border: 0; margin: 0; padding: 0; }
 .analog-noise {
   position: absolute; inset: -30%;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
-  background-size: 140px 140px; opacity: 0.16; mix-blend-mode: screen;
-  animation: analog-noise 0.22s steps(2) infinite;
+  background-size: 120px 120px; mix-blend-mode: screen;
+  opacity: calc(0.06 + 0.8 * var(--analog-static, 0.5));
+  animation: analog-noise 0.12s steps(2) infinite;
+}
+/* Nieve: puntos blancos parpadeando por encima del ruido */
+.analog-noise::after {
+  content: ""; position: absolute; inset: 0;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.6) 0.7px, transparent 0.9px);
+  background-size: 3px 3px;
+  mix-blend-mode: screen;
+  opacity: calc(0.05 + 0.95 * var(--analog-static, 0.5));
+  animation: analog-snow 0.1s steps(2) infinite;
 }
 .analog-roll {
-  position: absolute; left: 0; right: 0; top: -30%; height: 22%;
-  background: linear-gradient(180deg, transparent, rgba(255, 255, 255, 0.06) 38%, rgba(255, 255, 255, 0.18) 50%, rgba(255, 255, 255, 0.06) 62%, transparent);
+  position: absolute; left: 0; right: 0; top: -30%; height: 24%;
+  background: linear-gradient(180deg, transparent, rgba(255, 255, 255, 0.1) 36%, rgba(255, 255, 255, 0.3) 50%, rgba(255, 255, 255, 0.1) 64%, transparent);
   filter: blur(1px); mix-blend-mode: screen;
-  animation: analog-roll 3.6s linear infinite;
+  animation: analog-roll 2.6s linear infinite;
 }
 .analog-glitch {
   position: absolute; inset: 0;
@@ -1784,8 +1802,8 @@ fieldset, .check-row { border: 0; margin: 0; padding: 0; }
 }
 #hud.is-analog .fpv-vignette { animation: analog-flicker 1.1s steps(1) infinite; }
 #hud.is-analog .fpv-scan {
-  opacity: 0.8;
-  background: repeating-linear-gradient(0deg, rgba(2, 8, 16, 0.34) 0 1px, transparent 1px 3px);
+  opacity: 0.95;
+  background: repeating-linear-gradient(0deg, rgba(2, 8, 16, 0.45) 0 1px, transparent 1px 3px);
 }
 #hud.is-analog .osd-ch::before { content: "ANALÓGICA · "; color: #fbbf24; }
 #hud.is-analog .osd-rec i { animation-duration: 0.8s; }
@@ -1795,6 +1813,13 @@ fieldset, .check-row { border: 0; margin: 0; padding: 0; }
   50% { transform: translate(2%, -3%); }
   75% { transform: translate(-2%, -1%); }
   100% { transform: translate(1%, 2%); }
+}
+@keyframes analog-snow {
+  0% { transform: translate(0, 0); }
+  25% { transform: translate(-4px, 2px); }
+  50% { transform: translate(2px, -4px); }
+  75% { transform: translate(-3px, -2px); }
+  100% { transform: translate(3px, 2px); }
 }
 @keyframes analog-roll { 0% { top: -30%; } 100% { top: 110%; } }
 @keyframes analog-glitch {

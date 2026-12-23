@@ -134,6 +134,8 @@ export class CameraRig {
       walkMode: 'walk',
       // Señal de la cámara FPV: false = digital (nítida), true = analógica (interferencias).
       fpvAnalog: false,
+      // Nivel de nieve/estática de la señal analógica (0..1).
+      fpvStatic: 0.5,
     };
   }
 
@@ -152,6 +154,7 @@ export class CameraRig {
       d.flightMode = FLIGHT_MODES.includes(parsed.flightMode) ? parsed.flightMode : 'chase';
       d.walkMode = ['walk', 'person', 'free'].includes(parsed.walkMode) ? parsed.walkMode : 'walk';
       d.fpvAnalog = parsed.fpvAnalog === true;
+      d.fpvStatic = Number.isFinite(parsed.fpvStatic) ? clamp(parsed.fpvStatic, 0, 1) : 0.5;
       this.settings = d;
     } catch { /* keep defaults */ }
   }
@@ -301,6 +304,16 @@ export class CameraRig {
     const v = !!on;
     if (this.settings.fpvAnalog === v) return;
     this.settings.fpvAnalog = v;
+    this.save();
+  }
+  get fpvStatic() {
+    const v = Number(this.settings.fpvStatic);
+    return Number.isFinite(v) ? clamp(v, 0, 1) : 0.5;
+  }
+  setFpvStatic(v) {
+    const next = clamp(Number.isFinite(Number(v)) ? Number(v) : 0.5, 0, 1);
+    if (this.settings.fpvStatic === next) return;
+    this.settings.fpvStatic = next;
     this.save();
   }
 
