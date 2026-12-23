@@ -423,58 +423,48 @@ export class AnalogFX {
     // cambia de tono (se copia el píxel real y se recolorea manteniendo su luminosidad, como en señal analógica).
     if (rb > 0.03) {
       this.chromaTime += dt;
-      const cell = Math.max(9, Math.round(w / 112));
+      const cell = Math.max(13, Math.round(w / 66));
       const cols = Math.ceil(w / cell);
       const rows = Math.ceil(h / cell);
-      const coverage = (0.06 + 0.36 * rb) * (0.3 + 0.7 * s);
-      const threshold = 1 - coverage;
+      // Densidad de motas de color por fotograma (aleatoria: nunca es el mismo patrón)
+      const coverage = (0.12 + 0.55 * rb) * (0.35 + 0.65 * s);
+      const density = 0.4 + 0.5 * rb;
       const t = this.chromaTime;
-      const maxRun = 4;
-      const drawRun = (row, x0, x1) => {
-        const px = x0 * cell;
-        const pw = Math.min((x1 - x0 + 1) * cell, w - px);
-        const py = row * cell;
-        const ph = Math.min(cell, h - py);
-        const nx = ((x0 + 1) * cell) / w * 7;
-        const ny = ((row + 0.5) * cell) / h * 5;
-        // Tono variable por zona (varios colores mezclados, no un solo color fijo)
-        const hue = Math.floor(this._noise(nx * 3.6 + t * 0.55, ny * 3.6 + t * 0.35) * 720) % 360;
+      const drawCell = (col, row) => {
+        const baseX = col * cell;
+        const baseY = row * cell;
+        // Tamaño y posición ligeramente irregulares (evita el aspecto de cuadrícula/pegote)
+        const jx = (rand() - 0.5) * cell * 0.9;
+        const jy = (rand() - 0.5) * cell * 0.9;
+        const px = baseX + jx;
+        const py = baseY + jy;
+        const pw = cell * (0.35 + rand() * 0.85);
+        const ph = Math.max(1, cell * (0.18 + rand() * 0.7));
+        if (px + pw < 0 || px > w || py + ph < 0 || py > h) return;
+        const nx = (col * cell) / w * 7;
+        const ny = (row * cell) / h * 5;
+        const hue = Math.floor((this._noise(nx * 4.2 + t * 1.1, ny * 4.2 + t * 0.75) * 720 + rand() * 90)) % 360;
         ctx.save();
         ctx.beginPath();
         ctx.rect(px, py, pw, ph);
         ctx.clip();
-        ctx.drawImage(src, (px / w) * sw, (py / h) * sh, Math.max(1, (pw / w) * sw), Math.max(1, (ph / h) * sh), px, py, pw, ph);
+        const sx = Math.max(0, (px / w) * sw);
+        const sy = Math.max(0, (py / h) * sh);
+        ctx.drawImage(src, sx, sy, Math.max(1, (pw / w) * sw), Math.max(1, (ph / h) * sh), px, py, pw, ph);
         ctx.globalCompositeOperation = 'color';
-        ctx.globalAlpha = 0.6 + 0.32 * rb;
-        ctx.fillStyle = `hsl(${hue}, 88%, 58%)`;
+        ctx.globalAlpha = 0.45 + 0.45 * rb * (0.5 + 0.5 * rand());
+        ctx.fillStyle = `hsl(${hue}, 90%, 57%)`;
         ctx.fillRect(px, py, pw, ph);
-        // Mantener algo de grano/ruido encima para que no quede plano
-        ctx.globalCompositeOperation = 'source-over';
-        ctx.globalAlpha = 1;
-        this._fillNoise(ctx, px, py, pw, ph, 0.1 + 0.28 * s);
         ctx.restore();
       };
       for (let row = 0; row < rows; row++) {
         const ny = ((row + 0.5) * cell) / h * 5;
-        let runStart = -1;
-        let runEnd = -1;
         for (let col = 0; col < cols; col++) {
           const nx = (col * cell) / w * 7;
-          const v = this._noise(nx * 0.95 + t * 0.4, ny * 0.95 + t * 0.25);
-          const on = v > threshold;
-          if (on) {
-            if (runStart < 0) runStart = col;
-            runEnd = col;
-            if (runEnd - runStart + 1 >= maxRun) {
-              drawRun(row, runStart, runEnd);
-              runStart = -1;
-            }
-          } else if (runStart >= 0) {
-            drawRun(row, runStart, runEnd);
-            runStart = -1;
-          }
+          // Envolvente orgánica en movimiento (zonas donde hay más probabilidad de color)
+          const env = this._noise(nx * 0.85 + t * 0.9 + 3.7, ny * 0.85 + t * 0.55);
+          if (env > 1 - coverage && rand() < density) drawCell(col, row);
         }
-        if (runStart >= 0) drawRun(row, runStart, runEnd);
       }
     }
 
