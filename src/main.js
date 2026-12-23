@@ -20,7 +20,7 @@ import { CameraPanel } from './ui/CameraPanel.js';
 import { Hangar } from './ui/Hangar.js';
 import { ControllerPanel } from './ui/ControllerPanel.js';
 import { KeyboardPanel } from './ui/KeyboardPanel.js';
-import { loadGeneral, saveGeneral, resolutionScale } from './settings/general.js';
+import { loadGeneral, saveGeneral, resolutionScale, GENERAL_DEFAULTS } from './settings/general.js';
 
 /* ========================================================================== */
 /*  Almacenamiento seguro (localStorage puede no estar disponible)            */
@@ -80,6 +80,7 @@ const ui = {
   setDistanceVal: $('#set-distance-val'),
   settingsApply: $('[data-apply]'),
   settingsCancel: $('[data-cancel]'),
+  settingsReset: $('[data-reset]'),
   aircraftCard: $('#aircraft-card'),
   acCat: $('#ac-cat'),
   acLevel: $('#ac-level'),
@@ -1280,6 +1281,14 @@ ui.settingsApply?.addEventListener('click', () => {
 ui.settingsCancel?.addEventListener('click', () => {
   audio.click();
   closeModal();
+});
+ui.settingsReset?.addEventListener('click', () => {
+  generalDraft = { ...GENERAL_DEFAULTS };
+  audio.setVolume(1);
+  applyVolumeToUI(1);
+  applyGeneralSettings(generalDraft);
+  syncSettingsUI();
+  audio.click();
 });
 
 ui.btnEnter.addEventListener('click', () => {
