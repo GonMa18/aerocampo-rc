@@ -29,7 +29,7 @@ export const CAMERA_MODES = {
   },
   person: {
     key: 'person', label: 'Personaje', short: 'Personaje', icon: '🧍',
-    hint: 'Cámara fijada al personaje (primera persona): le sigue siempre; arrastra el ratón para mirar.',
+    hint: 'Cámara fijada al personaje (primera persona): le sigue siempre; arrastra el ratón para mirar y usa la rueda para cambiar el FOV.',
     fov: { min: 40, max: 100, def: 72, step: 1, label: 'Campo visual (FOV)' },
     angle: { min: -45, max: 45, def: 0, step: 1, label: 'Inclinación de la vista' },
   },

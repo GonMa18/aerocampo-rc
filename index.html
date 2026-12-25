@@ -74,6 +74,7 @@
           <nav class="splash-menu" aria-label="Menú de inicio">
             <button id="btn-enter" class="menu-item primary"><span class="menu-label">Entrar al campo</span></button>
             <button id="btn-settings" class="menu-item"><span class="menu-label">Configuración</span></button>
+            <button id="btn-exit" class="menu-item"><span class="menu-label">Salir</span></button>
           </nav>
         </div>
         <div class="splash-foot">
@@ -597,6 +598,17 @@
             <button type="button" class="settings-btn ghost" data-cancel><span class="btn-label">Cancelar</span></button>
             <button type="button" class="settings-btn primary" data-apply><span class="btn-label">Aplicar</span></button>
           </footer>
+        </section>
+
+        <!-- EXIT CONFIRMATION -->
+        <section class="pause-card exit-card hidden" data-modal="exit" role="dialog" aria-modal="true" aria-labelledby="exit-title">
+          <div class="pause-icon exit-icon" aria-hidden="true">⏻</div>
+          <h2 id="exit-title">¿Cerrar el juego?</h2>
+          <p id="exit-sub" class="pause-sub">Se cerrará el servidor local de Aerocampo RC.</p>
+          <div class="pause-actions">
+            <button id="btn-exit-confirm" class="btn primary big wide">Cerrar juego</button>
+            <button id="btn-exit-cancel" class="btn ghost wide">Cancelar</button>
+          </div>
         </section>
 
         <!-- PAUSE -->

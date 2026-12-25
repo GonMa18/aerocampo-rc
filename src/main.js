@@ -23,6 +23,7 @@ import { ControllerPanel } from './ui/ControllerPanel.js';
 import { KeyboardPanel } from './ui/KeyboardPanel.js';
 import { loadGeneral, saveGeneral, resolutionScale, GENERAL_DEFAULTS } from './settings/general.js';
 import { MUSIC_TRACKS } from './audio/music.js';
+import { requestShutdown } from './launcher.js';
 
 /* ========================================================================== */
 /*  Almacenamiento seguro (localStorage puede no estar disponible)            */
@@ -67,6 +68,11 @@ const ui = {
   brandHome: $('#brand-home'),
   btnEnter: $('#btn-enter'),
   btnSettings: $('#btn-settings'),
+  btnExit: $('#btn-exit'),
+  exitTitle: $('#exit-title'),
+  exitSub: $('#exit-sub'),
+  btnExitConfirm: $('#btn-exit-confirm'),
+  btnExitCancel: $('#btn-exit-cancel'),
   settingsTabs: $$('.settings-tab'),
   settingsPanes: $$('[data-pane]'),
   setBrightness: $('#set-brightness'),
@@ -125,7 +131,7 @@ const ui = {
 /* ========================================================================== */
 
 let mode = 'intro'; // intro | walk | flight
-let modal = null; // null | hangar | controller | help | pause
+let modal = null; // null | hangar | controller | help | pause | settings | exit
 let def = null;
 let model = null;
 let physics = null;
@@ -586,7 +592,7 @@ function openModal(name) {
     selectSettingsTab(name);
     return;
   }
-  if (!['hangar', 'help', 'pause', 'settings'].includes(name)) return;
+  if (!['hangar', 'help', 'pause', 'settings', 'exit'].includes(name)) return;
   if (modal === name) return;
   if (modal === 'hangar') hangar.close();
   if (modal === 'settings') controllerPanel.close();
@@ -1214,6 +1220,19 @@ ui.canvas.addEventListener('pointerdown', (e) => {
   document.body.classList.add('dragging');
 });
 
+// Rueda del ratón a pie (vista del personaje): aleja o acerca el FOV en cualquiera
+// de las cámaras a pie (Seguir, Personaje y Libre).
+ui.canvas.addEventListener(
+  'wheel',
+  (e) => {
+    if (mode !== 'walk' || modal !== null) return;
+    if (!e.deltaY) return;
+    e.preventDefault();
+    adjustFovBy(Math.sign(e.deltaY) * 2);
+  },
+  { passive: false }
+);
+
 ui.canvas.addEventListener('pointermove', (e) => {
   if (!dragState.active || e.pointerId !== dragState.id) return;
   if (mode === 'intro' || modal !== null) return;
@@ -1387,6 +1406,55 @@ ui.settingsReset?.addEventListener('click', () => {
 ui.btnEnter.addEventListener('click', () => {
   audio.unlock();
   enterField();
+});
+
+ui.btnExit.addEventListener('click', () => {
+  audio.click();
+  openModal('exit');
+});
+
+ui.btnExitCancel.addEventListener('click', () => {
+  audio.click();
+  closeModal();
+});
+
+let exitPending = false;
+ui.btnExitConfirm.addEventListener('click', async () => {
+  if (exitPending) return;
+  exitPending = true;
+  const confirmBtn = ui.btnExitConfirm;
+  const cancelBtn = ui.btnExitCancel;
+  const originalTitle = ui.exitTitle.textContent;
+  const originalSub = ui.exitSub.textContent;
+  confirmBtn.disabled = true;
+  cancelBtn.disabled = true;
+  confirmBtn.textContent = 'Cerrando…';
+  audio.click();
+
+  const result = await requestShutdown();
+  if (result.ok) {
+    audio.confirm();
+    ui.exitTitle.textContent = 'Cerrando Aerocampo RC…';
+    ui.exitSub.textContent = 'Servidor local detenido. Ya puedes cerrar esta pestaña.';
+    confirmBtn.textContent = 'Juego cerrado';
+    // El navegador puede permitir cerrar la pestaña si la abrió el lanzador.
+    setTimeout(() => {
+      try { window.close(); } catch { /* pestaña no cerrable */ }
+    }, 500);
+    return;
+  }
+
+  exitPending = false;
+  confirmBtn.disabled = false;
+  cancelBtn.disabled = false;
+  confirmBtn.textContent = 'Cerrar juego';
+  ui.exitTitle.textContent = originalTitle;
+  ui.exitSub.textContent = originalSub;
+  toasts.show('No se pudo cerrar el servidor local', {
+    type: 'error',
+    icon: '⚠',
+    duration: 4200,
+  });
 });
 
 // La música de fondo arranca con la primera interacción en el menú
