@@ -4,6 +4,19 @@ Simulador de vuelo RC en el navegador hecho con **Three.js** y **Vite** (JavaScr
 
 La aeronave por defecto es la **Vulture**, un ala volante VTOL réplica del Flightory Stallion (doble motor tractor, hélice de sustentación en el boom de cola, winglets y cola en V). Puede volar como avión (**FW**, ala fija) o como dron (**MR**, multirrotor) y cambiar entre ambos modos en pleno vuelo. Al pasar a MR, los dos motores delanteros basculan (tilt) suavemente hasta mirar hacia arriba, igual que la hélice trasera; al volver a FW recuperan su posición horizontal.
 
+## Inicio rápido (lanzador)
+
+El proyecto incluye un lanzador que detecta el sistema operativo, instala las dependencias si faltan, arranca el servidor en el primer puerto libre desde 5173 y abre el juego en el navegador automáticamente. Se ejecuta en segundo plano, sin dejar una ventana de terminal delante, y lleva el nombre y el logo de Aerocampo RC.
+
+- **Windows:** doble clic en `Aerocampo RC.bat`. Para que aparezca en el menú Inicio como una aplicación (con su logo), ejecuta una vez `Instalar Aerocampo RC en Inicio.bat`.
+- **macOS:** doble clic en `Aerocampo RC.app` (o en `Aerocampo RC.command` para ver la consola).
+- **Linux:** ejecuta `./Aerocampo RC.sh` desde la carpeta del proyecto.
+- **Cualquier sistema con Node.js:** `node "Aerocampo RC.mjs"` (en primer plano, con consola).
+
+En la pantalla de inicio, el botón **SALIR** pide confirmación y, al pulsar **Cerrar juego**, detiene el servidor local y cierra el lanzador. El archivo `launcher/Aerocampo RC.vbs` es el que abre el lanzador sin ventana en Windows.
+
+Necesita Node.js 20.19 o superior y npm (ver [Requisitos](#requisitos)). El lanzador también ejecuta `npm install` automáticamente si faltan las dependencias. Los archivos del logo están en `launcher/` (`logo.svg`, `logo.png`, `logo.ico` y `logo.icns`).
+
 ## Requisitos
 
 - **Node.js 20.19+ o 22.12+** (recomendado Node 22 LTS). Comprueba tu versión con `node -v`.
